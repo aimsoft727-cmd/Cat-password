@@ -1,0 +1,87 @@
+name: Publish Cat Password preview
+
+# One authorized preview only. Never publish arbitrary PR or fork artifacts.
+on:
+  workflow_run:
+    workflows: [Build macOS preview]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: cat-password-preview-1-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'aimsoft727-cmd/Cat-password' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.id == 51807750222 &&
+        github.event.workflow_run.head_sha == '5601f553124d437aae7f3a45747a88618732ba1d' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '51807750222'
+      BUILD_COMMIT: '5601f553124d437aae7f3a45747a88618732ba1d'
+      RELEASE_TAG: 'v0.1.0-preview.1'
+    steps:
+      - name: Confirm authorized build and download artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run view "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --json status,conclusion,headSha,headBranch,event | jq -e --arg sha "$BUILD_COMMIT" '.status == "completed" and .conclusion == "success" and .headSha == $sha and .headBranch == "main" and .event == "push"' >/dev/null
+          mkdir -p "$RUNNER_TEMP/cat-preview"
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name Cat-Password-macOS-universal-preview --dir "$RUNNER_TEMP/cat-preview"
+      - name: Verify checksum and prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-preview"
+          mapfile -d '' images < <(find . -maxdepth 1 -type f -name '*.dmg' -print0)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          test -f "$image.sha256"
+          test "$(wc -l < "$image.sha256")" -eq 1
+          read -r expected _ < "$image.sha256"
+          [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]]
+          actual="$(sha256sum "$image" | cut -d ' ' -f 1)"
+          test "${expected,,}" = "$actual"
+          mkdir -p "$RUNNER_TEMP/cat-release"
+          asset='Cat-Password-0.1.0-preview.1-macOS-universal.dmg'
+          cp -- "$image" "$RUNNER_TEMP/cat-release/$asset"
+          cd "$RUNNER_TEMP/cat-release"
+          sha256sum "$asset" > "$asset.sha256"
+          sha256sum --check "$asset.sha256"
+      - name: Create prerelease with verified DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cat-release"
+          asset='Cat-Password-0.1.0-preview.1-macOS-universal.dmg'
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite existing public assets.'
+            exit 1
+          fi
+          cat > release-notes.md <<'NOTES'
+          ## Cat Password · macOS 開發預覽版
+
+          - 本機優先的 Rust + Tauri 密碼與機密資料管理器。
+          - 17 種離線介面語言、繁體中文支援、阿拉伯文 RTL、淺色／深色模式。
+          - Universal DMG（Apple Silicon 與 Intel）及 SHA-256 校驗碼。
+
+          **重要：這是開發預覽版，並非正式安全發布。** 尚未完成獨立安全審計或 Developer ID 公證，請勿儲存真實密碼、金鑰或其他機密資料。僅使用測試資料。
+
+          ## English
+
+          Offline-first Rust + Tauri development preview with 17 interface languages, including right-to-left Arabic. Universal macOS DMG with SHA-256 checksum. Ad-hoc signed preview, not Developer ID notarized or independently security audited. Use dummy data only.
+          NOTES
+          gh release create "$RELEASE_TAG" "$asset" "$asset.sha256" --repo "$GITHUB_REPOSITORY" --target "$BUILD_COMMIT" --prerelease --latest=false --title 'Cat Password 0.1.0 Preview.1 · macOS' --notes-file release-notes.md
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | jq -e --arg image "$asset" '.isPrerelease and (.isDraft | not) and ([.assets[].name] | index($image) != null) and ([.assets[].name] | index($image + ".sha256") != null)'
