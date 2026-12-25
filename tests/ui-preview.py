@@ -90,6 +90,50 @@ with sync_playwright() as p:
     page.locator("#master").fill("example-only")
     page.get_by_role("button",name="Unlock vault").click()
     page.locator("#shell").wait_for(state="visible")
+    # Localized UI: all supported locales, stable vault IDs and literal user data.
+    langs=page.evaluate("CatI18n.locales")
+    assert len(langs)==17
+    for locale in langs:
+        page.locator("#app-locale").select_option(locale)
+        assert page.locator("html").get_attribute("lang")==locale
+        expected=page.evaluate("CAT_MESSAGES[CatI18n.locale]['All items']")
+        page.wait_for_function("(expected) => document.querySelector('#list-title').textContent===expected",arg=expected)
+        assert "Apple Account" in page.locator("#items").inner_text()
+        if locale in ["zh-TW","ar"]:
+            assert page.locator("html").get_attribute("dir")==("rtl" if locale=="ar" else "ltr")
+            page.wait_for_timeout(250)
+            page.screenshot(path=str(root/("docs/ui-"+locale+".png")))
+        page.locator("#new-item").click()
+        page.locator("#edit-type").wait_for()
+        assert page.locator("#modal-title").inner_text()==page.evaluate("CAT_MESSAGES[CatI18n.locale]['New item']")
+        assert page.locator("#edit-type option").first.get_attribute("value")=="Login"
+        page.keyboard.press("Escape")
+        page.locator("#modal").wait_for(state="hidden")
+    page.locator("#app-locale").select_option("en")
+    page.get_by_role("button",name="Security center").click()
+    page.get_by_role("heading",name="Security center").wait_for()
+    page.locator("#app-locale").select_option("zh-TW")
+    page.get_by_role("heading",name="安全中心").wait_for()
+    # OS locale matching and persistence are independent of content.
+    assert page.evaluate("CatI18n.normalize('zh-HK')")== "zh-TW"
+    assert page.evaluate("CatI18n.normalize('zh-Hans-SG')")== "zh-CN"
+    assert page.evaluate("CatI18n.normalize('es-MX')")== "es"
+    assert page.evaluate("CatI18n.normalize('pt-PT')")== "pt-BR"
+    assert page.evaluate("CatI18n.normalize('ar-SA')")== "ar"
+    assert page.evaluate("CatI18n.normalize('sv-SE')")==None
+    # Refresh preserves the non-secret language preference; fallback remains English.
+    page.reload()
+    page.locator("#shell").wait_for(state="visible")
+    assert page.locator("html").get_attribute("lang")=="zh-TW"
+    assert page.locator("#app-locale").input_value()=="zh-TW"
+    context=browser.new_context(locale="zh-HK",viewport={"width":1180,"height":780})
+    os_page=context.new_page()
+    os_page.add_init_script(mock)
+    os_page.goto((root/"ui/index.html").as_uri())
+    os_page.locator("#shell").wait_for(state="visible")
+    assert os_page.locator("html").get_attribute("lang")=="zh-TW"
+    context.close()
     assert not errors, errors
+    print("17-language UI switch and category/RTL/system-locale checks passed.")
     print("UI fixture passed: search, masked/revealed secret, TOTP, edit, create SSH, delete, security center, generator, backup, lock/unlock, theme.")
     browser.close()

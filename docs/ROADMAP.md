@@ -20,6 +20,7 @@ English | [繁體中文](ROADMAP.zh-TW.md)
 | Developer | Storage only | SSH agent with per-use authorization, command line access with local token policy, hardware-key support |
 | Passkeys | Not implemented | System-level passkey integration after review, standards compliance and compatibility testing |
 | Sharing | Not implemented | Optional user-controlled encrypted export; no required server or automatic sync |
+| Internationalization | 17 offline interface languages, system preference, RTL and regional formatting | Native-speaker review, expanded locale coverage and Mac accessibility/layout checks |
 | Mac experience | Window, theme, keyboard shortcuts, DMG recipe | Keychain and LocalAuthentication, accessibility audit, menu bar, system appearance, native dialogs, polished signed DMG |
 | Releases | Tested Rust core and UI fixture | Reproducible CI, notarized disk image, independent audit, secure update channel, changelog |
 

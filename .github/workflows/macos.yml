@@ -19,6 +19,13 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Verify offline translation catalog
+        run: |
+          python3 scripts/build-i18n.py
+          git diff --exit-code -- ui/messages.js
+          node --check ui/messages.js
+          node --check ui/i18n.js
+          node --check ui/app.js
       - name: Core tests
         run: cargo test -p cat-vault --release --locked
       - name: Install Tauri CLI

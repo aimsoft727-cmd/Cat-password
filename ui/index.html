@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>Cat Password</title>
-<link rel="stylesheet" href="styles.css"><script defer src="app.js"></script>
+<link rel="stylesheet" href="styles.css"><script defer src="messages.js"></script><script defer src="i18n.js"></script><script defer src="app.js"></script>
 </head>
 <body>
 <svg class="symbol-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,7 +48,8 @@
     </form>
     <div class="auth-foot"><svg><use href="#i-shield"/></svg> Encrypted on this device. No account. No cloud.</div>
   </div>
-  <p class="auth-bottom">CAT PASSWORD <span>·</span> BUILT FOR PRIVACY</p>
+  <div class="auth-language"><label for="auth-locale">Language</label><select id="auth-locale" data-locale-select></select></div>
+  <p class="auth-bottom">CAT PASSWORD · BUILT FOR PRIVACY</p>
 </div>
 
 <div id="shell" class="shell" hidden>
@@ -67,6 +68,7 @@
       <p class="nav-heading">TOOLS</p>
       <nav><button class="nav-item" data-view="generator"><svg><use href="#i-spark"/></svg><span>Generator</span></button><button class="nav-item" data-view="backup"><svg><use href="#i-backup"/></svg><span>Backups</span></button></nav>
       <div class="sidebar-status"><span class="pulse"></span><div><strong>Protected &amp; local</strong><small>Offline by design</small></div><button id="theme" class="side-icon" title="Toggle appearance"><svg><use href="#i-moon"/></svg></button></div>
+      <div class="side-language"><label for="app-locale">Language</label><select id="app-locale" data-locale-select></select></div>
       <button id="lock" class="lock-button"><svg><use href="#i-lock"/></svg> Lock vault <span>⌘⇧L</span></button>
     </div>
   </aside>

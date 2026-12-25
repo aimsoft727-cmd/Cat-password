@@ -197,3 +197,30 @@ textarea{resize:vertical;min-height:77px;line-height:1.5}
 body.dark .item-row.selected{border-color:#5b9377}
 body.dark .item-avatar{filter:saturate(.79)}
 @media(max-height:700px){.sidebar{padding-top:14px}.brand{margin-bottom:14px}.vault-tile{margin-bottom:9px}.nav-heading{margin-top:8px}.sidebar-bottom{padding-top:6px}.sidebar-status{margin-top:7px}.nav-item{height:29px}}
+/* Localized text may be wider or flow right-to-left. */
+.nav-item span:not(.nav-count){overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav-item{text-align:start}
+.item-row,.field-main,.tool-card,.lock-button{text-align:start}
+.item-list{scrollbar-width:thin}
+.title-line h1{overflow-wrap:anywhere;font-size:clamp(24px,2.4vw,31px)}
+.section-kicker,.card-label,.nav-heading{overflow-wrap:anywhere}
+.side-language{display:flex;align-items:center;gap:7px;margin:6px 0 8px;padding:0 3px}
+.side-language label{color:var(--side-muted);font-size:10px;margin:0;flex:none}
+.side-language select{color:var(--side-text);background:#233b35;border:1px solid #385148;font-size:11px;min-height:31px;padding:5px 6px;min-width:0}
+.auth-language{position:absolute;right:30px;top:28px;display:flex;align-items:center;gap:10px}
+.auth-language label{margin:0}
+.auth-language select{min-width:135px;width:auto}
+html[dir=rtl] .sidebar{border-right:0}
+html[dir=rtl] .items-pane{border-right:0;border-left:1px solid var(--line)}
+html[dir=rtl] .nav-item.active{box-shadow:inset -2px 0 #a6dfbc}
+html[dir=rtl] .item-row.selected:before{left:auto;right:0}
+html[dir=rtl] .nav-count,html[dir=rtl] .version,html[dir=rtl] .side-icon,html[dir=rtl] .lock-button span{margin-left:0;margin-right:auto}
+html[dir=rtl] .auth-brand{left:auto;right:33px}
+html[dir=rtl] .auth-language{right:auto;left:30px}
+html[dir=rtl] .breadcrumb svg:nth-of-type(2){transform:scaleX(-1)}
+html[dir=rtl] .field-value.secret,html[dir=rtl] .revealed,html[dir=rtl] .generator-output,html[dir=rtl] .code-value{direction:ltr;unicode-bidi:isolate;text-align:start}
+.auth-card{max-height:calc(100vh - 92px);overflow:auto}
+/* Preserve visual mark order and align mixed-language values in RTL. */
+.brand b,.auth-brand b{direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] .detail-title h2,html[dir=rtl] .item-text strong,html[dir=rtl] .item-text small,html[dir=rtl] .field-value,html[dir=rtl] .note-content{text-align:right}
+html[dir=rtl] .lock-button span,html[dir=rtl] kbd{direction:ltr;unicode-bidi:isolate}

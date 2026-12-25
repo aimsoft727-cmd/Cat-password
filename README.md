@@ -15,6 +15,7 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 - Master passphrase, encrypted-at-rest metadata and fields, 5-minute idle lock, 30-second best-effort clipboard clearing.
 - Encrypted local backup snapshots. Manual restore instructions below.
 - Light/dark visual modes and Mac-oriented shortcuts.
+- 17 offline interface languages, automatic system-locale matching, manual override, localized dates and counts, and Arabic right-to-left layout. See [localization](docs/LOCALIZATION.md).
 
 ## Build on a Mac
 
