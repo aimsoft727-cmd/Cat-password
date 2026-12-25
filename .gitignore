@@ -1,0 +1,8 @@
+/target/
+/src-tauri/target/
+.DS_Store
+*.cat
+*.lock.tmp
+*.cat.lock
+*.vault
+*.log

@@ -1,0 +1,12 @@
+[package]
+name = "cat-password"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-clipboard-manager = "2"
+cat-vault = { path = "../vault-core" }
+zeroize = "1.8"

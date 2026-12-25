@@ -1,0 +1,18 @@
+[package]
+name = "cat-vault"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dependencies]
+argon2 = { version = "0.5.3", features = ["zeroize"] }
+chacha20poly1305 = "0.10.1"
+fs2 = "0.4.3"
+rand = "0.8.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+zeroize = { version = "1.8", features = ["derive"] }
+hmac = "0.12"
+sha1 = "0.10"
+data-encoding = "2"

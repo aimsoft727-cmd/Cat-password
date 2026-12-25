@@ -1,0 +1,43 @@
+name: Build macOS preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: "0"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust targets
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Core tests
+        run: cargo test -p cat-vault --release --locked
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+      - name: Build universal Mac disk image
+        env:
+          # Ad-hoc local testing signature only, NOT Developer ID notarization.
+          APPLE_SIGNING_IDENTITY: "-"
+        run: cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
+      - name: Verify and checksum disk image
+        run: |
+          find target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -print
+          cd target/universal-apple-darwin/release/bundle/dmg
+          for image in *.dmg; do hdiutil verify "$image"; shasum -a 256 "$image" > "$image.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cat-Password-macOS-universal-preview
+          path: |
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            target/universal-apple-darwin/release/bundle/dmg/*.sha256
+          if-no-files-found: error
+          retention-days: 14
