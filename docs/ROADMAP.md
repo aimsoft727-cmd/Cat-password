@@ -4,7 +4,7 @@ English | [繁體中文](ROADMAP.zh-TW.md)
 
 **Positioning:** a Mac-first, local-first professional secrets manager, without a cloud account prerequisite.
 
-**Visual language:** ink-green sidebar, ivory workspace, jade accent, restrained cards, clear information hierarchy, system typography, original cat mark, light/dark mode. Primary interactions remain close to their values: copy, reveal, edit, favorite. Native system dialogs and accessibility remain priorities.
+**Visual language:** Midnight / Porcelain surfaces, mineral blue accent, a single dark credential well, clear information hierarchy, native system typography, original cat/keyhole mark and system-aware light/dark mode. Primary interactions remain close to their values: copy, reveal, edit, favorite. Native system dialogs and accessibility remain priorities.
 
 ## Phased implementation
 

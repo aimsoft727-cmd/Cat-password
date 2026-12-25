@@ -14,7 +14,7 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 - Cryptographically random password generator, locally computed standard six-digit SHA-1 TOTP, local weak/reused login checks.
 - Master passphrase, encrypted-at-rest metadata and fields, 5-minute idle lock, 30-second best-effort clipboard clearing.
 - Encrypted local backup snapshots. Manual restore instructions below.
-- Light/dark visual modes and Mac-oriented shortcuts.
+- Refined Midnight / Porcelain interface, original cat/keyhole icon, system-aware light/dark appearance, labeled password copy action, TOTP countdown, and Mac-oriented shortcuts. See [design notes](docs/DESIGN.md).
 - 17 offline interface languages, automatic system-locale matching, manual override, localized dates and counts, and Arabic right-to-left layout. See [localization](docs/LOCALIZATION.md).
 
 ## Build on a Mac

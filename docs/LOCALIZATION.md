@@ -2,7 +2,7 @@
 
 English | [繁體中文](LOCALIZATION.zh-TW.md)
 
-Cat Password bundles 17 UI locale catalogs with 161 source messages. All translations run offline. The locale preference is stored locally; the app never sends vault data or language choices to a translation provider.
+Cat Password bundles 17 UI locale catalogs with 163 source messages. All translations run offline. The locale preference is stored locally; the app never sends vault data or language choices to a translation provider.
 
 ## Supported languages
 
