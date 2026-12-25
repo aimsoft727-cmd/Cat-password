@@ -1,5 +1,7 @@
 # Security model and release gates
 
+English | [繁體中文](SECURITY.zh-TW.md)
+
 ## Storage format v1
 All items and metadata including titles, usernames, notes, tags and TOTP seeds live in one encrypted payload. The public header is the 8-byte magic/version `CATVLT01`, 16-byte random KDF salt, and 24-byte random AEAD nonce. Argon2id version 19 uses 64 MiB, three iterations, one lane, and a 32-byte key. The header is authenticated as associated data for RustCrypto XChaCha20-Poly1305; the payload has a 16-byte authentication tag. Each save generates a fresh random nonce. A failed authentication never opens the vault. File size is bounded to 16 MiB.
 

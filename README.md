@@ -1,5 +1,7 @@
 # Cat Password · macOS preview
 
+English | [繁體中文](README.zh-TW.md)
+
 A quiet, offline-first password and secrets vault, designed around macOS. 
 Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS interface inside the operating-system webview, with no Electron runtime, account registration, remote content or cloud sync.
 
@@ -36,7 +38,7 @@ APPLE_SIGNING_IDENTITY=- cargo tauri build --target universal-apple-darwin --bun
 
 Expected result: `target/universal-apple-darwin/release/bundle/dmg/*.dmg`.
 This is an ad-hoc signed development preview, not a Developer ID-signed/notarized distribution.
-GitHub Actions configuration in `.github/workflows/macos.yml` is prepared to build a DMG on a real Mac runner, run core tests and upload a checksum. It has not yet run.
+GitHub Actions configuration in `.github/workflows/macos.yml` is prepared to build a DMG on a real Mac runner, run core tests and upload a checksum. The first native build has not yet been verified.
 
 For a distribution release, configure an Apple Developer ID certificate and notarization securely in the build environment. Never place credentials or certificate contents in this repository.
 
