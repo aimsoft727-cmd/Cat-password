@@ -107,7 +107,8 @@ fn reveal_secret(id: String, state: State<'_, AppState>) -> Result<String> {
 }
 #[tauri::command]
 fn copy_value(id: String, field: String, app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    let v = lock_mutex(&state.vault)?.secret(&id, &field).map_err(err)?;
+    let mut vault = lock_mutex(&state.vault)?;
+    let v = vault.secret(&id, &field).map_err(err)?;
     let mut copied = lock_mutex(&state.copied)?;
     app.clipboard()
         .write_text(v.as_str())
@@ -120,7 +121,8 @@ fn copy_value(id: String, field: String, app: AppHandle, state: State<'_, AppSta
 }
 #[tauri::command]
 fn copy_generated(value: String, app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    lock_mutex(&state.vault)?.touch().map_err(err)?;
+    let mut vault = lock_mutex(&state.vault)?;
+    vault.touch().map_err(err)?;
     let value = Zeroizing::new(value);
     if value.len() > 128 {
         return Err("Invalid generated value.".into());
@@ -137,7 +139,9 @@ fn copy_generated(value: String, app: AppHandle, state: State<'_, AppState>) -> 
 }
 #[tauri::command]
 fn copy_totp(id: String, app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    let value = Zeroizing::new(lock_mutex(&state.vault)?.totp(&id).map_err(err)?.code);
+    let mut vault = lock_mutex(&state.vault)?;
+    vault.touch().map_err(err)?;
+    let value = Zeroizing::new(vault.totp(&id).map_err(err)?.code);
     let mut copied = lock_mutex(&state.copied)?;
     app.clipboard()
         .write_text(value.as_str())

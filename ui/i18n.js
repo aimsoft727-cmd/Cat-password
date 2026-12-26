@@ -32,7 +32,7 @@ globalThis.CatI18n = (() => {
   function date(value) {return new Intl.DateTimeFormat(locale,{year:"numeric",month:"short",day:"numeric"}).format(value);}
   function capture() {
     captured=[];
-    const roots=[...document.querySelectorAll("#auth,.sidebar,.items-header,.items-footer")];
+    const roots=[...document.querySelectorAll("#auth,.sidebar,.items-header,.items-footer,#items")];
     for(const root of roots) {
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       while(walker.nextNode()){
@@ -41,7 +41,7 @@ globalThis.CatI18n = (() => {
         const match=node.nodeValue.match(/^(\s*)(\S(?:[\s\S]*?\S)?)(\s*)$/);
         if(match && Object.keys(messages.en).some(x=>x.toLowerCase()===match[2].toLowerCase()))captured.push({node,key:match[2],prefix:match[1],suffix:match[3]});
       }
-      for(const node of root.querySelectorAll("[title],[placeholder],[aria-label]")){
+      for(const node of [root,...root.querySelectorAll("[title],[placeholder],[aria-label]")]){
         for(const attr of ["title","placeholder","aria-label"]) {const key=node.getAttribute(attr);if(key&&Object.hasOwn(messages.en,key))captured.push({node,key,attr});}
       }
     }

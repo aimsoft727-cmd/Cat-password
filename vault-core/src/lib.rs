@@ -92,6 +92,7 @@ pub struct Detail {
     pub tags: String,
     pub public_key: String,
     pub has_totp: bool,
+    pub has_secret: bool,
 }
 impl From<&Entry> for Summary {
     fn from(e: &Entry) -> Self {
@@ -120,6 +121,7 @@ impl From<&Entry> for Detail {
             tags: e.tags.clone(),
             public_key: e.public_key.clone(),
             has_totp: !e.totp.is_empty(),
+            has_secret: !e.password.is_empty(),
         }
     }
 }
@@ -696,6 +698,34 @@ mod tests {
             "287082"
         );
         assert!(totp_at("bad", 59).is_err());
+    }
+    #[test]
+    fn international_entries_and_invalid_edit_are_lossless() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("v.cat");
+        let mut f = VaultFile::open(&path).unwrap();
+        f.create(PASS).unwrap();
+        let kinds = ["Login", "API credential", "SSH key", "Secure note", "Credit card",
+            "Identity", "Wi-Fi", "Software license", "Other"];
+        for kind in kinds {
+            let mut e = item();
+            e.title = format!("測試 – العربية – 🌿 {kind}");
+            e.category = kind.into();
+            e.notes = "日本語のテスト\n繁體中文\nمرحبا".into();
+            e.password = "dummy\nsecret\tvalue".into();
+            if kind == "Login" {
+                e.totp = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ".into();
+            }
+            let id = f.save(e).unwrap();
+            let mut edit = f.edit(&id).unwrap();
+            edit.totp = "invalid!".into();
+            assert!(f.save(edit).is_err());
+            assert_eq!(f.secret(&id, "password").unwrap().as_str(), "dummy\nsecret\tvalue");
+        }
+        f.lock();
+        f.unlock(PASS).unwrap();
+        assert_eq!(f.list().unwrap().len(), kinds.len());
+        assert!(f.list().unwrap().iter().all(|s| s.title.contains("測試")));
     }
     #[test]
     fn changing_entries_uses_new_nonce() {

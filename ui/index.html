@@ -8,6 +8,8 @@
 <body>
 <svg class="symbol-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <symbol id="i-cat" viewBox="0 0 32 32"><path d="M5.5 14.5V6l7.5 5h6L26.5 6v8.5c1.2 5.7-2.5 11.7-10.5 12S4.3 20.2 5.5 14.5Z" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="M10 16.8h2.1m7.8 0H22" stroke="currentColor" stroke-width="2.2"/><path d="M16 19a2 2 0 0 0-.9 3.8l-.4 2h2.6l-.4-2A2 2 0 0 0 16 19Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.3.9-4.5 4.4 1 6.2L12 17.2 6.5 20.1l1-6.2L3 9.5l6.3-.9z"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 20 6v5.8c0 4.3-3.4 7.8-8 9.4-4.6-1.6-8-5.1-8-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.6"/></symbol>
@@ -42,21 +44,21 @@
     <p id="auth-subtitle" class="auth-subtitle">Unlock your personal vault.</p>
     <form id="auth-form">
       <label for="master">Master passphrase</label><div class="input-wrap"><input id="master" type="password" autocomplete="off" spellcheck="false" required><button id="master-toggle" type="button" class="icon-button" title="Show passphrase"><svg><use href="#i-eye"/></svg></button></div>
-      <div id="confirm-wrap" hidden><label for="confirm">Confirm passphrase</label><input id="confirm" type="password" autocomplete="off" spellcheck="false"></div>
+      <p id="master-hint" class="form-hint" hidden>A master passphrase must have at least 12 characters.</p><div id="confirm-wrap" hidden><label for="confirm">Confirm passphrase</label><input id="confirm" type="password" autocomplete="off" spellcheck="false"></div>
       <p id="auth-message" role="alert"></p>
       <button type="submit" class="primary wide" id="auth-submit">Unlock vault <svg><use href="#i-chevron"/></svg></button>
     </form>
-    <div class="auth-foot"><svg><use href="#i-shield"/></svg> Encrypted on this device. No account. No cloud.</div>
+    <p id="recovery-hint" class="form-hint" hidden>Keep your master passphrase safe; Cat Password cannot recover it.</p><div class="auth-foot"><svg><use href="#i-shield"/></svg> Encrypted on this device. No account. No cloud.</div>
   </div>
   <div class="auth-language"><label for="auth-locale">Language</label><select id="auth-locale" data-locale-select></select></div>
   <p class="auth-bottom">CAT PASSWORD · BUILT FOR PRIVACY</p>
 </div>
 
 <div id="shell" class="shell" hidden>
-  <aside class="sidebar">
-    <div class="brand"><span class="logo-mark"><svg><use href="#i-cat"/></svg></span><div><b>cat<span>.</span></b><small>PASSWORD</small></div></div>
+  <aside class="sidebar" id="sidebar" aria-label="Navigation">
+    <div class="brand"><span class="logo-mark"><svg><use href="#i-cat"/></svg></span><div><b>cat<span>.</span></b><small>PASSWORD</small></div><button id="nav-close" class="icon-button compact-nav" type="button" title="Close navigation" aria-label="Close navigation"><svg><use href="#i-close"/></svg></button></div>
     <div class="vault-tile"><span class="vault-icon"><svg><use href="#i-lock"/></svg></span><div><strong>Personal vault</strong><small><i></i> On this device</small></div></div>
-    <p class="nav-heading">WORKSPACE</p>
+    <div class="sidebar-nav"><p class="nav-heading">WORKSPACE</p>
     <nav id="main-nav">
       <button class="nav-item active" data-view="all"><svg><use href="#i-grid"/></svg><span>All items</span><span id="all-count" class="nav-count">0</span></button>
       <button class="nav-item" data-view="favorites"><svg><use href="#i-star"/></svg><span>Favorites</span><span id="fav-count" class="nav-count">0</span></button>
@@ -64,23 +66,23 @@
     </nav>
     <p class="nav-heading">CATEGORIES</p>
     <nav id="categories"></nav>
+    <p class="nav-heading">TOOLS</p>
+      <nav><button class="nav-item" data-view="generator"><svg><use href="#i-spark"/></svg><span>Generator</span></button><button class="nav-item" data-view="backup"><svg><use href="#i-backup"/></svg><span>Backups</span></button></nav></div>
     <div class="sidebar-bottom">
-      <p class="nav-heading">TOOLS</p>
-      <nav><button class="nav-item" data-view="generator"><svg><use href="#i-spark"/></svg><span>Generator</span></button><button class="nav-item" data-view="backup"><svg><use href="#i-backup"/></svg><span>Backups</span></button></nav>
       <div class="sidebar-status"><span class="pulse"></span><div><strong>Protected &amp; local</strong><small>Offline by design</small></div><button id="theme" class="side-icon" title="Toggle appearance"><svg><use href="#i-moon"/></svg></button></div>
       <div class="side-language"><label for="app-locale">Language</label><select id="app-locale" data-locale-select></select></div>
       <button id="lock" class="lock-button"><svg><use href="#i-lock"/></svg> Lock vault <span>⌘⇧L</span></button>
     </div>
   </aside>
   <section class="items-pane">
-    <header class="items-header"><div class="title-line"><h1 id="list-title">All items</h1><button id="new-item" class="new-button" title="New item"><svg><use href="#i-plus"/></svg><span>New item</span></button></div>
-      <div class="search"><svg><use href="#i-search"/></svg><input id="search" autocomplete="off" spellcheck="false" placeholder="Search your vault…" aria-label="Search vault"><kbd>⌘ K</kbd></div>
-      <div class="list-meta"><span id="item-count">0 ITEMS</span><span>NAME <svg><use href="#i-down"/></svg></span></div>
+    <header class="items-header"><div class="title-line"><button id="nav-toggle" class="icon-button compact-nav" type="button" title="Navigation" aria-label="Navigation" aria-controls="sidebar" aria-expanded="false"><svg><use href="#i-menu"/></svg></button><h1 id="list-title">All items</h1><button id="new-item" class="new-button" title="New item" aria-label="New item"><svg><use href="#i-plus"/></svg><span>New item</span></button></div>
+      <div class="search"><svg><use href="#i-search"/></svg><input id="search" autocomplete="off" spellcheck="false" placeholder="Search your vault…" aria-label="Search vault"><button id="clear-search" type="button" title="Clear search" aria-label="Clear search" hidden><svg><use href="#i-close"/></svg></button><kbd>⌘ K</kbd></div>
+      <div class="list-meta"><span id="item-count">0 ITEMS</span><button id="sort-name" type="button" title="Sort by name" aria-label="Sort by name" aria-pressed="false">NAME <svg><use href="#i-down"/></svg></button></div>
     </header>
     <div id="items" class="item-list" aria-label="Vault items"></div>
     <footer class="items-footer"><svg><use href="#i-shield"/></svg> All data encrypted at rest</footer>
   </section>
-  <main id="detail" class="detail-pane" aria-live="polite"></main>
+  <main id="detail" class="detail-pane"></main>
 </div>
 <div id="overlay" class="overlay" hidden><section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section></div>
 <div id="toast" class="toast" role="status" hidden></div>

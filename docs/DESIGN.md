@@ -43,3 +43,7 @@ Use the UI fixture at 1280×820 and the minimum application window, light/dark,
 Traditional Chinese and Arabic RTL. Validate keyboard navigation, 17 language
 switches, reveal/copy, TOTP, editing, generator, security report, backup and lock.
 Native macOS rendering and security review remain release gates.
+
+## Journey and QA
+
+[End-to-end quality checks and fixes](QA.md)

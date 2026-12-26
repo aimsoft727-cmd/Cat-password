@@ -23,7 +23,7 @@ mock=r"""
   if(cmd==='lock_vault'){unlocked=false;return;}
   if(!unlocked)throw Error('The vault is locked.');
   if(cmd==='list_items')return items.map(({password,totp,public_key,notes,website,...x})=>x);
-  if(cmd==='item_detail'){let {password,totp,...x}=i();return x;}
+  if(cmd==='item_detail'){let {password,totp,...x}=i();return {...x,has_secret:!!password};}
   if(cmd==='edit_item')return {...i()};
   if(cmd==='reveal_secret')return i().password;
   if(cmd==='save_item'){const item={...a.item,id:a.item.id||String(Date.now()),has_totp:!!a.item.totp};items=items.filter(x=>x.id!==item.id);items.push(item);return item.id;}

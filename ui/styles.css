@@ -268,3 +268,91 @@ html[dir=rtl] .field-value.secret,html[dir=rtl] .code-value{direction:ltr;unicod
 .item-row:not(.selected):not(:hover){border-radius:0;border-bottom-color:var(--line)}
 .item-row:last-child:not(.selected):not(:hover){border-bottom-color:transparent}
 @media(max-height:700px){.brand{margin-bottom:10px}.vault-tile{margin-bottom:5px}.nav-heading{margin-top:6px}#categories .nav-item{height:29px}.sidebar-status{padding-block:7px 5px}}
+/* Workflow polish: controls must behave like controls, and narrow windows keep a usable path. */
+#sort-name{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:11px;font-weight:650;padding:4px 5px;border-radius:5px}
+#sort-name:hover,#clear-search:hover{background:var(--accent-soft);color:var(--accent-text)}
+#sort-name[aria-pressed="true"] svg{transform:rotate(180deg)}
+#clear-search{flex:none;padding:3px;display:grid;place-items:center;border-radius:5px;color:var(--muted)}
+#clear-search svg{width:15px;height:15px}
+.search:has(#clear-search:not([hidden])) kbd{display:none}
+.compact-nav,.compact-back{display:none}
+.list-empty .secondary{display:flex;margin:16px auto 0}
+.discard-warning{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px;background:var(--paper);border:1px solid var(--danger);border-radius:10px;margin-top:12px;box-shadow:var(--shadow)}
+.discard-warning strong{flex:1 1 100%;color:var(--danger)}
+.danger-button{background:var(--danger);color:var(--paper);border-radius:8px;min-height:36px;padding:7px 13px;font-weight:650}
+.modal-actions .secondary,.modal-actions .primary{white-space:normal;text-align:center}
+.item-text strong{font-weight:650;font-size:13.5px}
+.item-text small{font-size:12px}
+.card-label{font-size:12.5px}
+.nav-item.active{box-shadow:none}
+.credential-sheet{box-shadow:var(--control-shadow)}
+.auth-screen{overflow:auto;min-height:100dvh;height:auto;padding:84px 20px 52px}
+.auth-card{width:min(424px,100%);max-height:none;overflow:visible;align-self:center}
+.auth-emblem{width:64px;height:64px;border-radius:18px;box-shadow:none;margin-bottom:18px}
+.auth-card h1{font-size:29px}
+.auth-bottom{position:static;margin-top:20px}
+.auth-foot{justify-content:flex-start;text-align:start}
+.shell{height:100dvh}
+@media(max-height:680px){.sidebar{overflow:auto}.sidebar-bottom{margin-top:0}.brand{margin-bottom:8px}.vault-tile{margin-bottom:3px}#categories{min-height:112px;flex:1}.sidebar-status{padding-block:5px}.auth-screen{place-items:start center;padding-top:80px}.auth-card{align-self:start}}
+@media(max-width:860px){
+ .shell{grid-template-columns:minmax(235px,36%) minmax(0,1fr)}
+ .sidebar{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(300px,86vw);z-index:6;box-shadow:0 0 0 100vmax #10182766;overflow:auto}
+ .drawer-open .sidebar{display:flex}
+ .sidebar .compact-nav{display:inline-grid;place-items:center;margin-inline-start:auto}
+ .compact-nav{display:inline-flex;flex:none}
+ .title-line{gap:8px}.title-line h1{font-size:22px;flex:1}
+ .detail-pane{padding:19px 16px}
+ .detail-top{flex-wrap:wrap;gap:10px}
+ .detail-actions{margin-inline-start:auto}
+}
+@media(max-width:640px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .detail-pane{display:none}
+ .shell[data-pane="detail"] .items-pane{display:none}
+ .shell[data-pane="detail"] .detail-pane{display:block}
+ .compact-back{display:inline-flex;align-items:center;gap:5px;color:var(--accent-text);padding:7px 4px;min-height:44px;font-size:13px;font-weight:650;margin-bottom:4px}
+ html[dir=rtl] .compact-back svg{transform:scaleX(-1)}
+ .new-button span{display:inline}
+ .new-button{max-width:44%;min-height:44px}
+ .compact-nav,.icon-button,.copy-action,.secondary,.primary{min-height:44px}
+ .icon-button{width:44px;height:44px}
+ .search{min-height:44px}
+ .nav-item,#categories .nav-item{min-height:44px}
+ #categories{min-height:180px}
+ .detail-top .item-avatar{width:48px;height:48px}
+ .detail-title h2{font-size:25px}
+ .field-row{padding:13px 12px}
+ .field-row.secret-well{margin-inline:7px;padding:12px 10px;gap:6px}
+ .field-value.secret{font-size:17px;letter-spacing:1px}
+ .card-label{padding-inline:13px}
+ .field-actions{gap:4px}
+ .tool-card{padding:15px}
+ .modal{padding:18px;max-height:calc(100dvh - 16px)}
+ .overlay{padding:8px;backdrop-filter:none}
+ .auth-screen{padding:83px 16px 25px}
+ .auth-brand{top:18px;inset-inline-start:16px}
+ .auth-language{top:18px;inset-inline-end:16px}
+ .auth-language label{display:none}
+ .auth-card{padding:24px}
+ .auth-subtitle{margin-bottom:16px}
+}
+@media(max-width:360px){.field-row.secret-well{flex-wrap:wrap}.secret-well .field-main{flex:1 1 100%}.security-grid{grid-template-columns:1fr}.auth-card{padding:18px}.title-line h1{font-size:20px}.new-button span{display:none}}
+@media(min-width:641px){.list-empty .secondary{display:none}}
+@media(min-width:861px) and (max-height:810px){
+ .brand{margin-bottom:10px}
+ .vault-tile{padding-block:7px;margin-bottom:6px}
+ .sidebar-status small{display:none}
+ #categories .nav-item{height:27px}
+ .nav-heading{margin-top:6px}
+ .sidebar-bottom{padding-top:2px}
+ .sidebar-status{padding-block:5px;margin-top:4px}
+}
+/* Keep tools adjacent to categories; scroll just the navigation area, not the lock control. */
+.sidebar-nav{min-height:0;flex:1 1 auto;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:1px 2px 3px}
+#categories{min-height:0!important;overflow:visible!important}
+.sidebar-bottom{margin-top:7px;flex:none}
+.detail-pane > .breadcrumb,.detail-pane > .detail-top,.detail-pane > .card,.detail-pane > .tag-line,.detail-pane > .detail-footer,.detail-pane > .tool-title,.detail-pane > .tool-desc,.detail-pane > .security-grid{max-width:850px;margin-inline:auto}
+.detail-pane > .empty-state{max-width:370px}
+@media(min-width:1500px){.detail-pane{padding-inline:clamp(40px,6vw,96px)}.detail-pane > .breadcrumb,.detail-pane > .detail-top,.detail-pane > .card,.detail-pane > .tag-line,.detail-pane > .detail-footer,.detail-pane > .tool-title,.detail-pane > .tool-desc,.detail-pane > .security-grid{margin-inline:0}}
+@media(max-width:430px){.detail-top{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px 12px;margin-block:12px 16px}.detail-actions{grid-column:1/-1;justify-self:end}.detail-top .detail-title h2{word-break:normal}.detail-top .detail-title p{overflow-wrap:anywhere}}
+@media(max-height:680px){.sidebar{overflow:hidden}.sidebar-nav{min-height:80px}}

@@ -1,0 +1,32 @@
+# Cat Password | End-to-end journey and quality pass
+
+[繁體中文](QA.zh-TW.md) | English
+
+2026-12-26. All inputs were fictional, using an isolated temporary vault.
+
+## Results
+
+- Seven Rust tests passed, including encrypted roundtrip, tamper detection, idle expiration, backup, standard TOTP vector, nonce rotation and multilingual data with invalid-edit recovery.
+- The production renderer ran against the real Rust vault core via a test-only stdio bridge, starting from an absent vault. The journey covered short/mismatched passphrases, nine categories of CRUD, reveal/hide and copy commands, TOTP validation and countdown, favorites, filtering and sorting, discard protection, incorrect unlock, generator and backup. A delayed TOTP response and a simulated native lock event verified that stale details do not reappear after navigation/lock.
+- Chromium checks covered 2560×1440, 1440×900 @2x, 900×620, 768×1024, 390×844 @3x and 320×568 with dark/light, touch, reduced motion, RTL, unusually long data and 150% zoom. All 17 locale switches and system-language mapping passed the separate UI fixture. A private browser simulation was also exercised from an empty vault to a first fictional login with a sample authenticator.
+- Fixed hidden edited items after search; nonfunctional name sort; stale asynchronous details; accidental loss of unsaved edits; misleading mask on empty secrets; cramped and over-stretched panels; navigation, focus and accessible controls. The Mac clipboard lock/copy race was addressed in source but is still awaiting native verification.
+
+## Design study
+
+[Taste Skill](https://github.com/Leonxlnx/taste-skill) (~133.7k stars), [Impeccable](https://github.com/pbakaus/impeccable) (~131k stars) and [Apple human interface guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos) informed a restrained, task-led usability pass. The public documentation was studied; no third-party skill scripts were installed or executed.
+
+## Reproduce
+
+```sh
+python3 scripts/build-i18n.py
+cargo test --locked -p cat-vault
+cargo build --locked -p cat-vault --example qa_bridge
+CHROMIUM_PATH=/path/to/chromium python3 tests/ui-preview.py
+CHROMIUM_PATH=/path/to/chromium python3 tests/qa-journey.py
+```
+
+The QA-only example does not start a server or accept a user vault path; it creates a disposable temporary file. Install Python Playwright before browser checks.
+
+## Limits
+
+Browser/stdio tests are not native macOS WebKit, real device, VoiceOver, OS clipboard, Tauri IPC, sleep/wake, signed installation or independent security-audit validation. The earlier hosted Mac runner did not start; this pass has not automatically rerun or released the older build. Never store real credentials in the web simulation or unaudited development preview.
