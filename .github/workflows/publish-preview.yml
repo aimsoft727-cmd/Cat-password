@@ -19,8 +19,8 @@ jobs:
       github.repository == 'aimsoft727-cmd/Cat-password' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.id == 51810142454 &&
-        github.event.workflow_run.head_sha == '02a5f06bd31a7e043d007709d25cb66bbd8af75c' &&
+        github.event.workflow_run.id == 51928312759 &&
+        github.event.workflow_run.head_sha == '31ec9031452ce9896dbaad7432b6bacb31e99c83' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,8 +29,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BUILD_RUN: '51810142454'
-      BUILD_COMMIT: '02a5f06bd31a7e043d007709d25cb66bbd8af75c'
+      BUILD_RUN: '51928312759'
+      BUILD_COMMIT: '31ec9031452ce9896dbaad7432b6bacb31e99c83'
       RELEASE_TAG: 'v0.1.0-preview.1'
     steps:
       - name: Confirm authorized build and download artifact
@@ -75,13 +75,15 @@ jobs:
 
           - 本機優先的 Rust + Tauri 密碼與機密資料管理器。
           - 17 種離線介面語言、繁體中文支援、阿拉伯文 RTL、淺色／深色模式。
+          - 更新首次使用、搜尋排序、編輯保護、驗證器切換與不同視窗尺寸的操作體驗。
+          - 七項 Rust 測試及真實核心＋Chromium 使用旅程已通過；仍未完成原生裝置體驗測試。
           - Universal DMG（Apple Silicon 與 Intel）及 SHA-256 校驗碼。
 
           **重要：這是開發預覽版，並非正式安全發布。** 尚未完成獨立安全審計或 Developer ID 公證，請勿儲存真實密碼、金鑰或其他機密資料。僅使用測試資料。
 
           ## English
 
-          Offline-first Rust + Tauri development preview with 17 interface languages, including right-to-left Arabic. Universal macOS DMG with SHA-256 checksum. Ad-hoc signed preview, not Developer ID notarized or independently security audited. Use dummy data only.
+          Offline-first Rust + Tauri development preview with 17 interface languages, including right-to-left Arabic. QA-hardened onboarding, search, edit recovery, TOTP and responsive layout. Universal macOS DMG with SHA-256 checksum. Ad-hoc signed preview, not Developer ID notarized or independently security audited. Use dummy data only.
           NOTES
           gh release create "$RELEASE_TAG" "$asset" "$asset.sha256" --repo "$GITHUB_REPOSITORY" --target "$BUILD_COMMIT" --prerelease --latest=false --title 'Cat Password 0.1.0 Preview.1 · macOS' --notes-file release-notes.md
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | jq -e --arg image "$asset" '.isPrerelease and (.isDraft | not) and ([.assets[].name] | index($image) != null) and ([.assets[].name] | index($image + ".sha256") != null)'
