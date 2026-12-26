@@ -19,8 +19,8 @@ jobs:
       github.repository == 'aimsoft727-cmd/Cat-password' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.id == 51933432818 &&
-        github.event.workflow_run.head_sha == '8d5d3fcaa6cb5ddb6888d708cbf9a104d914eb25' &&
+        github.event.workflow_run.id == 51956917953 &&
+        github.event.workflow_run.head_sha == 'd2410d37f717a48a8a4b8853cc53b4e7d73dba82' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,8 +29,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BUILD_RUN: '51933432818'
-      BUILD_COMMIT: '8d5d3fcaa6cb5ddb6888d708cbf9a104d914eb25'
+      BUILD_RUN: '51956917953'
+      BUILD_COMMIT: 'd2410d37f717a48a8a4b8853cc53b4e7d73dba82'
       RELEASE_TAG: 'v0.1.0-preview.1'
     steps:
       - name: Confirm authorized build and download artifact
