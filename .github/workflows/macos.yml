@@ -7,8 +7,8 @@ permissions:
   contents: read
 jobs:
   macos:
-    runs-on: macos-15-intel
-    timeout-minutes: 60
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: "0"
       MACOSX_DEPLOYMENT_TARGET: "12.0"
@@ -35,6 +35,13 @@ jobs:
           # Ad-hoc local testing signature only, NOT Developer ID notarization.
           APPLE_SIGNING_IDENTITY: "-"
         run: cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
+      - name: Verify universal application executable
+        run: |
+          app="$(find target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$executable"
+          codesign --verify --deep --strict "$app"
       - name: Verify and checksum disk image
         run: |
           find target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -print
