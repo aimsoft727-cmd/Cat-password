@@ -35,18 +35,36 @@ jobs:
           # Ad-hoc local testing signature only, NOT Developer ID notarization.
           APPLE_SIGNING_IDENTITY: "-"
         run: cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
-      - name: Verify universal application executable
+      - name: Verify mounted universal disk image and checksum
         run: |
-          app="$(find target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -type d -name '*.app' -print -quit)"
-          test -n "$app"
+          set -euo pipefail
+          shopt -s nullglob
+          images=(target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          hdiutil verify "$image"
+          mount_dir="$(mktemp -d "${RUNNER_TEMP}/cat-dmg.XXXXXX")"
+          mounted=0
+          cleanup() {
+            if [[ "$mounted" == 1 ]]; then hdiutil detach "$mount_dir"; fi
+            rmdir "$mount_dir"
+          }
+          trap cleanup EXIT
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$mount_dir"
+          mounted=1
+          apps=("$mount_dir"/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          test -d "$app"
           executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          test -n "$executable"
           lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$executable"
           codesign --verify --deep --strict "$app"
-      - name: Verify and checksum disk image
-        run: |
-          find target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' -print
-          cd target/universal-apple-darwin/release/bundle/dmg
-          for image in *.dmg; do hdiutil verify "$image"; shasum -a 256 "$image" > "$image.sha256"; done
+          hdiutil detach "$mount_dir"
+          mounted=0
+          cd "$(dirname "$image")"
+          image="$(basename "$image")"
+          shasum -a 256 "$image" > "$image.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: Cat-Password-macOS-universal-preview
