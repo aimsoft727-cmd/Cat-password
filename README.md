@@ -5,7 +5,7 @@ English | [繁體中文](README.zh-TW.md)
 A quiet, offline-first password and secrets vault, designed around macOS. 
 Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS interface inside the operating-system webview, with no Electron runtime, account registration, remote content or cloud sync.
 
-> **Preview only.** This code is not audited, the macOS shell still requires a successful native build and on-device testing, and the app is not ready to hold real passwords or private keys. Use dummy entries until the security release gates are complete.
+> **Preview only.** The Universal DMG has passed native packaging checks, but real Mac installation and launch testing, Apple notarization, and independent security auditing are still outstanding. Use dummy entries only; do not store real passwords or private keys.
 
 ## Current preview
 
@@ -16,6 +16,14 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 - Encrypted local backup snapshots. Manual restore instructions below.
 - Refined Midnight / Porcelain interface, original cat/keyhole icon, system-aware light/dark appearance, labeled password copy action, TOTP countdown, and Mac-oriented shortcuts. See [design notes](docs/DESIGN.md).
 - 17 offline interface languages, automatic system-locale matching, manual override, localized dates and counts, and Arabic right-to-left layout. See [localization](docs/LOCALIZATION.md).
+
+## Download for macOS
+
+**[Download Cat Password v0.1.0-preview.1 (Universal DMG, 6.81 MiB)](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)** for Apple Silicon and Intel.
+
+[Release notes](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) · [SHA-256 checksum](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg.sha256)
+
+The published development preview passed native disk image integrity, both CPU architecture checks, ad-hoc signature verification, and download checksum comparison. The configured macOS 12.0 minimum is not a verified compatibility guarantee; actual installation, launch, and system WebView behavior on supported macOS versions remain to be tested. Use fictional data only.
 
 ## Build on a Mac
 
@@ -39,13 +47,13 @@ APPLE_SIGNING_IDENTITY=- cargo tauri build --target universal-apple-darwin --bun
 
 Expected result: `target/universal-apple-darwin/release/bundle/dmg/*.dmg`.
 This is an ad-hoc signed development preview, not a Developer ID-signed/notarized distribution.
-GitHub Actions configuration in `.github/workflows/macos.yml` is prepared to build a DMG on a real Mac runner, run core tests and upload a checksum. The first native build has not yet been verified.
+The [successful release workflow](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/52041012568) built and verified the Universal DMG on a macOS runner, then uploaded and checked the release files.
 
 For a distribution release, configure an Apple Developer ID certificate and notarization securely in the build environment. Never place credentials or certificate contents in this repository.
 
 ## Verification
 
-The Rust crypto/storage tests ran in Linux and passed. The renderer was exercised with mock IPC and dummy entries in headless Chromium. This verified the UI flow, not native Tauri IPC, clipboard, signing, packaging or actual macOS launch.
+Rust crypto/storage tests passed on Linux and macOS runners. Chromium tests exercised the renderer with mock IPC and a test-only bridge to the real Rust vault core using dummy entries. Native packaging and signature checks passed separately; native Tauri IPC, system clipboard behavior, accessibility, and real Mac installation/launch remain unverified. See the [QA report](docs/QA.md).
 
 ```sh
 cargo test -p cat-vault --release --locked

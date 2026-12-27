@@ -5,7 +5,7 @@
 一款以 macOS 為核心、安靜簡潔且離線優先的密碼與機密資料保險庫。
 由 Rust 負責加密與持久化儲存，Tauri 透過作業系統的 WebView 載入本機 HTML/CSS/JavaScript 介面；不使用 Electron 執行環境，不需要註冊帳號，也不載入遠端內容或進行雲端同步。
 
-> **僅供開發預覽。** 本程式碼尚未經過安全審計，macOS 原生外殼仍需完成編譯及實機測試，目前不適合儲存真實密碼或私密金鑰。在完成安全發布條件前，請使用測試資料。
+> **僅供開發預覽。** Universal DMG 已通過原生打包驗證，但仍未完成實機安裝與啟動測試、Apple 公證及獨立安全審計。請僅使用測試資料，不要儲存真實密碼或私密金鑰。
 
 ## 目前預覽版功能
 
@@ -16,6 +16,14 @@
 - 本機加密備份快照，下方提供手動還原指引。
 - 曜石藍／瓷白新版介面、原創貓咪鑰匙孔圖標、跟隨系統的淺／深色外觀、清楚的密碼複製操作、TOTP 倒數與 Mac 鍵盤快捷鍵。參閱[設計說明](docs/DESIGN.zh-TW.md)。
 - 17 種離線介面語言、自動跟隨系統地區語言、手動切換、本地化日期與數字，以及阿拉伯文右至左排版。參閱[國際化說明](docs/LOCALIZATION.zh-TW.md)。
+
+## macOS 下載
+
+**[下載 Cat Password v0.1.0-preview.1（Universal DMG，6.81 MiB）](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)**，適用於 Apple Silicon 與 Intel Mac。
+
+[版本發布說明](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) · [SHA-256 校驗檔](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg.sha256)
+
+此開發預覽版已通過原生映像完整性、雙架構、臨時簽章及下載檔案校驗。設定的 macOS 12.0 最低版本並非已驗證的相容性保證；各 macOS 版本的實際安裝、啟動及系統 WebView 行為仍待測試。請僅使用虛構測試資料。
 
 ## 在 Mac 上建置
 
@@ -38,13 +46,13 @@ APPLE_SIGNING_IDENTITY=- cargo tauri build --target universal-apple-darwin --bun
 
 預期輸出：`target/universal-apple-darwin/release/bundle/dmg/*.dmg`。
 這是以臨時簽章（ad-hoc signing）簽署的開發預覽版，並非已由 Developer ID 簽署及經 Apple 公證的正式發布版本。
-`.github/workflows/macos.yml` 已設定 GitHub Actions 流程，於真正的 Mac runner 建置 DMG、執行核心測試並上傳校驗碼。首次原生建置尚未驗證完成。
+[成功發布的 GitHub Actions 流程](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/52041012568) 已於 macOS runner 建置及驗證 Universal DMG，並上傳與校驗發布檔案。
 
 正式發布時，請在建置環境中安全設定 Apple Developer ID 憑證與公證流程。切勿將憑證內容或認證資訊放入本儲存庫。
 
 ## 驗證與測試
 
-Rust 加密及儲存測試已在 Linux 執行並通過。前端介面使用模擬 IPC 與測試資料，透過無頭 Chromium 驗證操作流程。這些測試並未驗證原生 Tauri IPC、剪貼簿、簽章、打包或實際 macOS 啟動。
+Rust 加密與儲存測試已在 Linux 及 macOS runner 通過。Chromium 前端測試除模擬 IPC 外，亦透過測試專用橋接程式操作真實 Rust 密碼庫核心，僅使用測試資料。原生打包及簽章已另行驗證；原生 Tauri IPC、系統剪貼簿、輔助使用與實機安裝啟動仍待測試。詳見[測試報告](docs/QA.zh-TW.md)。
 
 ```sh
 cargo test -p cat-vault --release --locked
