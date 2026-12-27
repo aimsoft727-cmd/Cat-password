@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   macos:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Publish verified Cat Password preview directly'
     runs-on: macos-26-intel
     timeout-minutes: 90
     env:

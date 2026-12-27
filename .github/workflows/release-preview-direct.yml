@@ -1,0 +1,132 @@
+name: Publish verified macOS preview directly
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-preview-direct.yml]
+permissions: {}
+concurrency:
+  group: cat-password-preview-1-release
+  cancel-in-progress: false
+jobs:
+  direct-preview:
+    if: >-
+      github.repository == 'aimsoft727-cmd/Cat-password' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'Publish verified Cat Password preview directly'
+    runs-on: macos-26-intel
+    permissions:
+      contents: write
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: "0"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rust targets
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Verify offline translation catalog
+        run: |
+          python3 scripts/build-i18n.py
+          git diff --exit-code -- ui/messages.js
+          node --check ui/messages.js
+          node --check ui/i18n.js
+          node --check ui/app.js
+      - name: Core tests
+        run: cargo test -p cat-vault --release --locked
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+      - name: Build universal Mac disk image
+        env:
+          # Ad-hoc local testing signature only, NOT Developer ID notarization.
+          APPLE_SIGNING_IDENTITY: "-"
+        run: cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
+      - name: Verify mounted universal disk image and checksum
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          hdiutil verify "$image"
+          mount_dir="$(mktemp -d "${RUNNER_TEMP}/cat-dmg.XXXXXX")"
+          mounted=0
+          cleanup() {
+            if [[ "$mounted" == 1 ]]; then hdiutil detach "$mount_dir"; fi
+            rmdir "$mount_dir"
+          }
+          trap cleanup EXIT
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$mount_dir"
+          mounted=1
+          apps=("$mount_dir"/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          test -d "$app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          test -n "$executable"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          hdiutil detach "$mount_dir"
+          mounted=0
+          cd "$(dirname "$image")"
+          image="$(basename "$image")"
+          shasum -a 256 "$image" > "$image.sha256"
+      - name: Upload verified DMG directly to a draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = aimsoft727-cmd/Cat-password
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tag='v0.1.0-preview.1'
+          asset='Cat-Password-0.1.0-preview.1-macOS-universal.dmg'
+          source_dir="$GITHUB_WORKSPACE/target/universal-apple-darwin/release/bundle/dmg"
+          shopt -s nullglob
+          images=("$source_dir"/*.dmg)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          test -s "$image" && test -s "$image.sha256"
+          (cd "$source_dir" && shasum -a 256 -c "$(basename "$image").sha256")
+          stage="$(mktemp -d "$RUNNER_TEMP/cat-release.XXXXXX")"
+          cp "$image" "$stage/$asset"
+          cd "$stage"
+          shasum -a 256 "$asset" > "$asset.sha256"
+          shasum -a 256 -c "$asset.sha256"
+          size=$(wc -c < "$asset" | tr -d '[:space:]')
+          sum_size=$(wc -c < "$asset.sha256" | tr -d '[:space:]')
+          # Fail closed on API errors and pre-existing release/tag.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -se --arg tag "$tag" 'all(.[][]; .tag_name != $tag)'
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" | jq -e --arg ref "refs/tags/$tag" 'all(.[]; .ref != $ref)'
+          cat > release-notes.md <<'NOTES'
+          ## Cat Password · macOS 開發預覽版
+
+          - 本機優先的 Rust + Tauri 密碼與機密資料管理器。
+          - 17 種離線介面語言、繁體中文支援、阿拉伯文 RTL、淺色／深色模式。
+          - 更新首次使用、搜尋排序、編輯保護、驗證器切換與不同視窗尺寸的操作體驗。
+          - 七項 Rust 測試及真實核心＋Chromium 使用旅程已通過；仍未完成原生裝置體驗測試。
+          - Universal DMG（Apple Silicon 與 Intel）及 SHA-256 校驗碼。
+
+          **重要：這是開發預覽版，並非正式安全發布。** 尚未完成獨立安全審計或 Developer ID 公證，請勿儲存真實密碼、金鑰或其他機密資料。僅使用測試資料。
+
+          ## English
+
+          Offline-first Rust + Tauri development preview with 17 interface languages, including right-to-left Arabic. QA-hardened onboarding, search, edit recovery, TOTP and responsive layout. Universal macOS DMG with SHA-256 checksum. Ad-hoc signed preview, not Developer ID notarized or independently security audited. Use dummy data only.
+          NOTES
+          gh release create "$tag" "$asset" "$asset.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title 'Cat Password 0.1.0 Preview.1 · macOS' --notes-file release-notes.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,targetCommitish,isDraft,isPrerelease,assets | jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" --arg asset "$asset" --argjson size "$size" --argjson sum_size "$sum_size" '.tagName == $tag and .targetCommitish == $sha and .isDraft and .isPrerelease and (.assets | length == 2) and any(.assets[]; .name == $asset and .size == $size) and any(.assets[]; .name == ($asset + ".sha256") and .size == $sum_size)'
+          mkdir "$stage/download"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --pattern "$asset.sha256" --dir "$stage/download"
+          cmp "$asset" "$stage/download/$asset"
+          cmp "$asset.sha256" "$stage/download/$asset.sha256"
+          (cd "$stage/download" && shasum -a 256 -c "$asset.sha256")
+          # The tag may be created by draft publication; refuse a conflicting ref.
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" | jq -e --arg ref "refs/tags/$tag" --arg sha "$GITHUB_SHA" 'all(.[]; .ref != $ref or (.object.type == "commit" and .object.sha == $sha))'
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" | jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha'
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | jq -e --arg asset "$asset" '.isPrerelease and (.isDraft | not) and ([.assets[].name] | index($asset) != null) and ([.assets[].name] | index($asset + ".sha256") != null)'
