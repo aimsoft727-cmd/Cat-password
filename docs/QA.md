@@ -11,6 +11,12 @@
 - Chromium checks covered 2560×1440, 1440×900 @2x, 900×620, 768×1024, 390×844 @3x and 320×568 with dark/light, touch, reduced motion, RTL, unusually long data and 150% zoom. All 17 locale switches and system-language mapping passed the separate UI fixture. A private browser simulation was also exercised from an empty vault to a first fictional login with a sample authenticator.
 - Fixed hidden edited items after search; nonfunctional name sort; stale asynchronous details; accidental loss of unsaved edits; misleading mask on empty secrets; cramped and over-stretched panels; navigation, focus and accessible controls. The Mac clipboard lock/copy race was addressed in source but is still awaiting native verification.
 
+## Follow-up compatibility regression (2026-12-28)
+
+- Older system WebKit may lack `Object.hasOwn` (introduced in [Safari 15.4](https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/)). The original renderer could stop in localization capture before registering vault onboarding handlers. Replaced the dependency with a local own-property helper without changing the global Object.
+- The new Chromium fixture removes that API before navigation, starts from an empty mocked vault at 900×620, verifies locale-specific onboarding and creates a dummy vault in all 17 languages, including Traditional Chinese and Arabic RTL. The regression failed on the original code and all 17 passed after the fix; the existing browser fixture also passed. This is targeted API emulation, not actual older macOS WebKit or native IPC testing.
+- The fix is on main for the next preview; the existing v0.1.0-preview.1 DMG has not been replaced. Older WebKit dialog accessibility and on-device first launch remain to be tested.
+
 ## Design study
 
 [Taste Skill](https://github.com/Leonxlnx/taste-skill) (~133.7k stars), [Impeccable](https://github.com/pbakaus/impeccable) (~131k stars) and [Apple human interface guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos) informed a restrained, task-led usability pass. The public documentation was studied; no third-party skill scripts were installed or executed.
@@ -29,4 +35,4 @@ The QA-only example does not start a server or accept a user vault path; it crea
 
 ## Limits
 
-Browser/stdio tests are not native macOS WebKit, real device, VoiceOver, OS clipboard, Tauri IPC, sleep/wake, signed installation or independent security-audit validation. The earlier hosted Mac runner did not start; this pass has not automatically rerun or released the older build. Never store real credentials in the web simulation or unaudited development preview.
+Browser/stdio tests are not native macOS WebKit, real device, VoiceOver, OS clipboard, Tauri IPC, sleep/wake, signed installation or independent security-audit validation. The [v0.1.0-preview.1 release](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) subsequently passed native packaging, dual-architecture, ad-hoc signature, and downloaded file integrity checks. Native installation and launch, old WebKit compatibility, Apple notarization, and independent audit remain unverified or incomplete. Never store real credentials in the web simulation or unaudited development preview.

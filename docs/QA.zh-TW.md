@@ -33,6 +33,12 @@
 - **國際化與可操作性：** 174 個訊息鍵、17 語言；按鈕名稱與焦點提示；減少重複的登入標語、深色密碼區外的裝飾陰影及誤導性的空狀態。
 - **桌面剪貼簿競態（原始碼檢閱）：** 複製時維持保險庫鎖的範圍，避免取得機密後、寫入前與鎖定流程交錯。仍需 Mac 原生測試。
 
+## 相容性回歸測試（2026-12-28）
+
+- 較舊的系統 WebKit 可能沒有 `Object.hasOwn`（[Safari 15.4](https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/) 才加入）。原來的本地化初始化會在註冊首次使用的表單事件前中止。改用區域自有屬性檢查函式，不修改全域 Object。
+- 新增 Chromium fixture：載入前移除該 API，在 900×620 視窗中模擬空白庫，確認 17 種語言的首次使用畫面並以虛構密語建立密碼庫，包含繁體中文與阿拉伯文 RTL。原始碼未修正前測試失敗；修正後 17 語言與既有介面測試均通過。此為指定 API 的模擬測試，並非實際舊版 macOS WebKit 或原生 IPC 驗證。
+- 修正已納入 main，供下一版預覽使用；未替換 v0.1.0-preview.1 DMG。舊版 WebKit 對話框輔助使用及實機首次啟動仍待測試。
+
 ## 設計參考
 
 實際閱讀公開專案，不安裝、不執行第三方 skill 的腳本，也不複製其設計或品牌。
@@ -56,4 +62,4 @@ CHROMIUM_PATH=/path/to/chromium python3 tests/qa-journey.py
 
 ## 尚未驗證
 
-這不是 macOS 原生測試、真實使用者研究或獨立安全審計。Chromium 尺寸/DPR/觸控模擬不等於真實 iPhone、iPad 或 Safari/WebKit。Mac 的 Tauri IPC、系統剪貼簿清除、VoiceOver、原生睡眠／喚醒、簽章／公證、DMG 安裝及啟動需後續驗證。先前 GitHub Mac runner 未獲分配；本次修正未重新觸發舊版編譯或發布工作。請勿使用開發預覽儲存真實機密。
+這不是 macOS 原生測試、真實使用者研究或獨立安全審計。Chromium 尺寸/DPR/觸控模擬不等於真實 iPhone、iPad 或 Safari/WebKit。Mac 的 Tauri IPC、系統剪貼簿清除、VoiceOver、原生睡眠／喚醒、簽章／公證、DMG 安裝及啟動需後續驗證。[v0.1.0-preview.1 發布](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) 後續已通過原生打包、雙架構、臨時簽章及下載檔案完整性驗證，但未完成實機安裝與啟動、舊版 WebKit 相容性、Apple 公證或獨立安全審計。請勿使用開發預覽儲存真實機密。

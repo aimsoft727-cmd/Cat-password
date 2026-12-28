@@ -149,6 +149,34 @@ with sync_playwright() as p:
     assert cp.locator("#detail h2").is_visible()
     assert cp.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     compact.close()
+    # Older WKWebView lacks Object.hasOwn (Safari before 15.4). Remove only
+    # that API before startup, and exercise first-run creation in each locale.
+    # This simulates one compatibility condition; it is not a native Mac test.
+    fresh_mock=mock.replace("let items = "+json.dumps(records)+", unlocked=true, lockCallback=null;",
+                            "let items = [], unlocked=false, exists=false, lockCallback=null;")
+    assert fresh_mock != mock
+    fresh_mock=fresh_mock.replace("exists:true,unlocked", "exists,unlocked")
+    fresh_mock=fresh_mock.replace("unlocked=true;return;", "exists=true;unlocked=true;return;",1)
+    for locale in langs:
+        legacy=browser.new_context(locale=locale,viewport={"width":900,"height":620})
+        lp=legacy.new_page()
+        lp.on("pageerror",lambda e: errors.append(str(e)))
+        lp.add_init_script("delete Object.hasOwn")
+        lp.add_init_script(fresh_mock)
+        lp.goto((root/"ui/index.html").as_uri())
+        assert lp.evaluate("typeof Object.hasOwn")== "undefined"
+        lp.locator("#confirm").wait_for(state="visible",timeout=5000)
+        assert lp.locator("html").get_attribute("lang")==locale
+        assert lp.locator("html").get_attribute("dir")==("rtl" if locale=="ar" else "ltr")
+        assert lp.locator("#auth-title").inner_text()==lp.evaluate("CAT_MESSAGES[CatI18n.locale]['Create vault']")
+        assert lp.locator("#search").get_attribute("placeholder")==lp.evaluate("CAT_MESSAGES[CatI18n.locale]['Search your vault…']")
+        lp.locator("#master").fill("example-only-legacy")
+        lp.locator("#confirm").fill("example-only-legacy")
+        lp.locator("#auth-submit").click()
+        lp.locator("#shell").wait_for(state="visible",timeout=5000)
+        assert lp.locator("#list-title").inner_text()==lp.evaluate("CAT_MESSAGES[CatI18n.locale]['All items']")
+        legacy.close()
+    print("17-locale first-run compatibility passed without Object.hasOwn.")
     assert not errors, errors
     print("17-language UI switch and category/RTL/system-locale checks passed.")
     print("UI fixture passed: search, masked/revealed secret, TOTP, edit, create SSH, delete, security center, generator, backup, lock/unlock, theme.")
