@@ -12,13 +12,28 @@ records=[
     dict(id="5",title="Home Wi-Fi",username="Home network",password="example-wifi-123",website="",notes="Guest access is separate.",category="Wi-Fi",tags="home",public_key="",totp="",favorite=False,updated_at=1766667000),
     dict(id="6",title="Studio API",username="studio-dev",password="fake-token-demo",website="api.example.invalid",notes="Development only.",category="API credential",tags="work",public_key="",totp="",favorite=False,updated_at=1766667000),
 ]
-for r in records:r["has_totp"]=bool(r["totp"])
+for r in records:
+    r["has_totp"]=bool(r["totp"])
+    if r["id"] in {"2","4","6"}: r["tags"]+=", team-qa"
 mock=r"""
 (() => {
- let items = RECORDS, unlocked=true, lockCallback=null;
+ let items = RECORDS, unlocked=true, lockCallback=null, touchId=false;
+ window.qaBrowser={enabled:false,pending:null,approved:null};
  window.__TAURI__={event:{listen:async(_,fn)=>{lockCallback=fn;return ()=>{};}}, core:{invoke:async(cmd,a={})=>{
   const i=()=>items.find(x=>x.id===a.id);
   if(cmd==='status')return {exists:true,unlocked,idle_seconds:300};
+  if(cmd==='touch_id_status')return [true,touchId];
+  if(cmd==='browser_status')return [true,window.qaBrowser.enabled,window.qaBrowser.pending?.id??null];
+  if(cmd==='browser_setup'){window.qaBrowser.enabled=true;return;}
+  if(cmd==='browser_disable'){window.qaBrowser.enabled=false;window.qaBrowser.pending=null;return;}
+  if(cmd==='browser_review')return window.qaBrowser.pending;
+  if(cmd==='browser_approve'){if(!unlocked||window.qaBrowser.pending?.id!==a.id)throw Error('Approval expired.');window.qaBrowser.approved=a;window.qaBrowser.pending=null;return;}
+  if(cmd==='browser_decline'){if(window.qaBrowser.pending?.id===a.id)window.qaBrowser.pending=null;return;}
+
+  if(cmd==='touch_id_enable'){if(!unlocked||a.password!=='example-only-fixture')throw Error('Wrong dummy passphrase');touchId=true;return;}
+  if(cmd==='touch_id_disable'){if(!unlocked)throw Error('The vault is locked.');touchId=false;return;}
+  if(cmd==='touch_id_unlock'){if(!touchId)throw Error('Touch ID is unavailable.');unlocked=true;return;}
+
   if(cmd==='unlock_vault'||cmd==='create_vault'){unlocked=true;return;}
   if(cmd==='lock_vault'){unlocked=false;return;}
   if(!unlocked)throw Error('The vault is locked.');
@@ -33,7 +48,8 @@ mock=r"""
   if(cmd==='totp')return {code:'123456',remaining:20};
   if(cmd==='security_report')return {count:items.length,weak:[items[0]],reused:[]};
   if(cmd==='backup_vault')return '/example/backup.cat';
-  if(['activity','copy_value','copy_generated','copy_totp'].includes(cmd))return;
+  if(cmd==='copy_value'){window.qaLastCopy={field:a.field,value:i()[a.field]};return;}
+  if(['activity','copy_generated','copy_totp'].includes(cmd))return;
   throw Error('Unimplemented mock command '+cmd);
  }}};
 })();
@@ -53,6 +69,53 @@ with sync_playwright() as p:
     page.wait_for_timeout(250)
     page.screenshot(path=str(root/"docs/ui-dark.png"))
     page.get_by_role("button",name="Toggle appearance").click()
+    # Keep the filtered result set stable when comparing entries.
+    # Browser panel UI, mocked native transport. Explicit save/update and fill
+    # approval are separate from actual Chrome/macOS integration.
+    page.get_by_role("button",name="Browser companion",exact=True).click()
+    page.get_by_role("button",name="Enable companion",exact=True).click()
+    page.locator("#overlay").wait_for(state="hidden")
+    page.evaluate("qaBrowser.pending={id:1,action:'fill',origin:'https://example.test',username:'',candidates:[{id:'1',title:'Dummy account',username:'fake user'}]}")
+    page.get_by_role("button",name="Review browser request",exact=True).click()
+    assert page.locator(".browser-origin").inner_text()=="https://example.test"
+    assert page.evaluate("qaBrowser.approved")==None
+    page.get_by_role("button",name="Fill login",exact=True).click()
+    page.locator("#overlay").wait_for(state="hidden")
+    assert page.evaluate("qaBrowser.approved")=={"id":1,"selected":"1"}
+    page.evaluate("qaBrowser.pending={id:2,action:'save',origin:'https://example.test',username:'fake user',candidates:[{id:'1',title:'Dummy account',username:'fake user'}]}")
+    page.get_by_role("button",name="Review browser request",exact=True).click()
+    page.get_by_role("button",name="Update login",exact=True).click()
+    page.locator("#overlay").wait_for(state="hidden")
+    assert page.evaluate("qaBrowser.approved")=={"id":2,"selected":"1"}
+    page.evaluate("qaBrowser.pending={id:3,action:'save',origin:'https://example.test',username:'another fake',candidates:[]}")
+    page.get_by_role("button",name="Review browser request",exact=True).click()
+    page.get_by_role("button",name="Decline",exact=True).click()
+    page.wait_for_function("qaBrowser.pending===null")
+    assert page.evaluate("qaBrowser.approved")=={"id":2,"selected":"1"}
+    page.locator("#search").fill("team-qa")
+    page.locator(".item-row").first.focus()
+    page.keyboard.press("ArrowDown")
+    assert page.locator("#search").input_value()=="team-qa"
+    assert page.locator(".item-row").count()==3
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.getAttribute('aria-label')")=="Studio API"
+    assert page.locator(".item-row").count()==3
+    page.locator("#search").fill("ＧｉｔＨｕｂ")
+    page.get_by_role("heading",name="GitHub",exact=True).wait_for()
+    assert page.locator(".item-row").count()==1
+    page.locator('[data-view="codes"]').click()
+    assert page.locator("#list-title").inner_text()=="Verification codes"
+    assert page.locator(".item-row").count()==1
+    assert page.locator(".item-row").first.get_attribute("aria-label")=="GitHub"
+    page.get_by_role("button",name="Copy verification code").click()
+    page.wait_for_function("document.querySelector('#status-announcer').textContent.includes('Code copied')")
+    assert page.locator("#status-announcer").inner_text().find("123456")==-1
+    page.locator('[data-view="all"]').click()
+    page.get_by_role("button",name="Build server",exact=True).click()
+    page.get_by_role("button",name="Copy public key",exact=True).click()
+    assert page.evaluate("qaLastCopy")=={"field":"public_key","value":"ssh-ed25519 EXAMPLE"}
+    assert "FAKE SSH KEY EXAMPLE" not in page.locator("#secret-text").inner_text()
+    assert page.get_by_role("button",name="Copy private key",exact=True).is_visible()
     page.locator("#search").fill("GitHub")
     page.get_by_role("heading",name="GitHub",exact=True).wait_for()
     page.locator("#reveal").click()
@@ -66,6 +129,9 @@ with sync_playwright() as p:
     page.screenshot(path=str(root/"docs/ui-authenticator.png"))
     page.get_by_role("button",name="Edit",exact=True).click()
     page.locator("#edit-title").fill("GitHub Dev")
+    page.evaluate("""document.querySelector('#edit-title').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',isComposing:true,bubbles:true,cancelable:true}))""")
+    assert page.locator(".discard-warning").count()==0
+    assert page.locator("#edit-title").input_value()=="GitHub Dev"
     page.get_by_role("button",name="Save changes").click()
     page.get_by_role("heading",name="GitHub Dev",exact=True).wait_for()
     page.locator("#search").fill("")
@@ -81,6 +147,21 @@ with sync_playwright() as p:
     page.locator("#modal").wait_for(state="hidden")
     page.get_by_role("button",name="Security center").click()
     page.get_by_role("heading",name="Security center").wait_for()
+    # UI state machine only; no Keychain or biometric prompt in this fixture.
+    page.get_by_role("button",name="Enable Touch ID",exact=True).click()
+    page.locator("#touch-id-master").fill("wrong-dummy")
+    page.locator("#modal").get_by_role("button",name="Enable Touch ID",exact=True).click()
+    page.locator(".form-error").get_by_text("Wrong dummy passphrase").wait_for()
+    page.locator("#touch-id-master").fill("example-only-fixture")
+    page.locator("#modal").get_by_role("button",name="Enable Touch ID",exact=True).click()
+    page.get_by_role("button",name="Disable Touch ID",exact=True).wait_for()
+    page.locator("#lock").click()
+    page.get_by_role("button",name="Unlock with Touch ID",exact=True).wait_for()
+    page.get_by_role("button",name="Unlock with Touch ID",exact=True).click()
+    page.locator("#shell").wait_for(state="visible")
+    page.get_by_role("button",name="Security center").click()
+    page.get_by_role("button",name="Disable Touch ID",exact=True).click()
+    page.get_by_role("button",name="Enable Touch ID",exact=True).wait_for()
     page.wait_for_timeout(3500)
     page.screenshot(path=str(root/"docs/ui-security.png"))
     page.get_by_role("button",name="Generator",exact=True).click()
@@ -152,11 +233,11 @@ with sync_playwright() as p:
     # Older WKWebView lacks Object.hasOwn (Safari before 15.4). Remove only
     # that API before startup, and exercise first-run creation in each locale.
     # This simulates one compatibility condition; it is not a native Mac test.
-    fresh_mock=mock.replace("let items = "+json.dumps(records)+", unlocked=true, lockCallback=null;",
-                            "let items = [], unlocked=false, exists=false, lockCallback=null;")
+    fresh_mock=mock.replace("let items = "+json.dumps(records)+", unlocked=true, lockCallback=null, touchId=false;",
+                            "let items = [], unlocked=false, exists=false, lockCallback=null, touchId=false;")
     assert fresh_mock != mock
     fresh_mock=fresh_mock.replace("exists:true,unlocked", "exists,unlocked")
-    fresh_mock=fresh_mock.replace("unlocked=true;return;", "exists=true;unlocked=true;return;",1)
+    fresh_mock=fresh_mock.replace("if(cmd==='unlock_vault'||cmd==='create_vault'){unlocked=true;return;}", "if(cmd==='unlock_vault'||cmd==='create_vault'){exists=true;unlocked=true;return;}")
     for locale in langs:
         legacy=browser.new_context(locale=locale,viewport={"width":900,"height":620})
         lp=legacy.new_page()
@@ -177,6 +258,29 @@ with sync_playwright() as p:
         assert lp.locator("#list-title").inner_text()==lp.evaluate("CAT_MESSAGES[CatI18n.locale]['All items']")
         legacy.close()
     print("17-locale first-run compatibility passed without Object.hasOwn.")
+    # Query normalization is only for matching; literal titles stay unchanged.
+    multilingual=[]
+    for i,name in enumerate(["測試銀行 ABC","カフェ","Café","İSTANBUL"]):
+        item=dict(records[0]);item.update(id=str(70+i),title=name,username="",tags="",favorite=False,has_totp=False)
+        multilingual.append(item)
+    search_mock=mock.replace(json.dumps(records),json.dumps(multilingual))
+    search_context=browser.new_context(locale="zh-TW",viewport={"width":900,"height":620})
+    sp=search_context.new_page();sp.on("pageerror",lambda e:errors.append(str(e)))
+    sp.add_init_script(search_mock);sp.goto((root/"ui/index.html").as_uri())
+    sp.locator("#shell").wait_for(state="visible")
+    for locale,query,title in [("zh-TW","ＡＢＣ","測試銀行 ABC"),("ja","ｶﾌｪ","カフェ"),("fr","Cafe\u0301","Café"),("tr","istanbul","İSTANBUL")]:
+        sp.locator("#app-locale").select_option(locale)
+        sp.locator("#search").fill(query)
+        sp.get_by_role("heading",name=title,exact=True).wait_for()
+        assert sp.locator(".item-row").count()==1
+        assert sp.locator(".item-row").first.get_attribute("aria-label")==title
+    sp.set_viewport_size({"width":390,"height":844})
+    sp.locator("#search").fill("istanbul")
+    sp.locator(".item-row").first.click()
+    sp.locator(".compact-back").click()
+    assert sp.locator("#search").input_value()=="istanbul"
+    assert sp.locator(".item-row").count()==1
+    search_context.close()
     assert not errors, errors
     print("17-language UI switch and category/RTL/system-locale checks passed.")
     print("UI fixture passed: search, masked/revealed secret, TOTP, edit, create SSH, delete, security center, generator, backup, lock/unlock, theme.")

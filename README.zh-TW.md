@@ -7,6 +7,13 @@
 
 > **僅供開發預覽。** Universal DMG 已通過原生打包驗證，但仍未完成實機安裝與啟動測試、Apple 公證及獨立安全審計。請僅使用測試資料，不要儲存真實密碼或私密金鑰。
 
+## main 分支新功能（0.2.0 開發預覽）
+
+- 獨立驗證碼入口、安全區分 SSH 公開／私密金鑰複製、保留搜尋結果及 Unicode 正規化搜尋、改善鍵盤與輸入法操作。
+- 實驗性 Chrome 瀏覽器助手：逐站授權、支援的登入表單提交後顯示工具列儲存提示、於桌面 App 明確批准新增或更新相符帳號，並由使用者觸發同一 HTTPS 來源的填充。[安裝方式與限制](browser-extension/README.zh-TW.md)。
+- Touch ID 已實作 macOS LocalAuthentication 與裝置限定的生物辨識鑰匙圈，啟用時需再次驗證主通行密語。**臨時簽章的預覽版不能啟用此功能，仍需符合 Apple Developer ID 及佈建描述檔要求的正式簽章與實機驗證。** 不會使用不安全的替代儲存方式。
+- App 與助手支援 17 種離線介面語言；密碼庫格式不變。
+
 ## 目前預覽版功能
 
 - 九種資料類型：登入帳密、API 憑證、SSH 金鑰、安全筆記、信用卡、身分資料、Wi-Fi、軟體授權及其他。
@@ -18,6 +25,8 @@
 - 17 種離線介面語言、自動跟隨系統地區語言、手動切換、本地化日期與數字，以及阿拉伯文右至左排版。參閱[國際化說明](docs/LOCALIZATION.zh-TW.md)。
 
 ## macOS 下載
+
+[所有發布版本](https://github.com/aimsoft727-cmd/Cat-password/releases)。以下為已驗證的 0.1.0 安裝檔；上述 0.2.0 原始碼功能不包含於舊安裝檔。
 
 **[下載 Cat Password v0.1.0-preview.1（Universal DMG，6.81 MiB）](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)**，適用於 Apple Silicon 與 Intel Mac。
 

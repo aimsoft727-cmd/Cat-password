@@ -1,0 +1,159 @@
+name: Publish Cat Password 0.2.0 preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-0.2-preview.yml]
+permissions: {}
+concurrency:
+  group: cat-password-0.2-preview-release
+  cancel-in-progress: false
+jobs:
+  direct-preview:
+    if: >-
+      github.repository == 'aimsoft727-cmd/Cat-password' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'Release Cat Password 0.2.0 usability preview'
+    runs-on: macos-26-intel
+    permissions:
+      contents: write
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: "0"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rust targets
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Verify offline translation catalog
+        run: |
+          python3 scripts/build-i18n.py
+          git diff --exit-code -- ui/messages.js browser-extension/messages.js
+          node --check ui/messages.js
+          node --check ui/i18n.js
+          node --check ui/app.js
+          node --check ui/browser.js
+          node --check browser-extension/popup.js
+          node browser-extension/test-worker.cjs
+      - name: Core tests
+        run: cargo test -p cat-vault --release --locked
+      - name: Native Rust app and browser bridge tests
+        run: cargo test -p cat-password --release --locked
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+      - name: Build universal Mac disk image
+        env:
+          # Ad-hoc local testing signature only, NOT Developer ID notarization.
+          APPLE_SIGNING_IDENTITY: "-"
+        run: cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
+      - name: Verify mounted universal disk image and checksum
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          hdiutil verify "$image"
+          mount_dir="$(mktemp -d "${RUNNER_TEMP}/cat-dmg.XXXXXX")"
+          mounted=0
+          cleanup() {
+            if [[ "$mounted" == 1 ]]; then hdiutil detach "$mount_dir"; fi
+            rmdir "$mount_dir"
+          }
+          trap cleanup EXIT
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$mount_dir"
+          mounted=1
+          apps=("$mount_dir"/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          test -d "$app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          test -n "$executable"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          # Exercise the real bundled executable in native-messaging mode (malformed frame).
+          python3 - "$app/Contents/MacOS/$executable" <<'PY'
+          import subprocess, struct, json, sys
+          result = subprocess.run([sys.argv[1], "chrome-extension://fpjcomemckkadkmmicbimeljmjklgkbh/"], input=b"\0"*4, capture_output=True, timeout=10, check=True)
+          size, = struct.unpack("=I", result.stdout[:4])
+          assert size == len(result.stdout)-4 and json.loads(result.stdout[4:]).get("error")
+          PY
+          hdiutil detach "$mount_dir"
+          mounted=0
+          cd "$(dirname "$image")"
+          image="$(basename "$image")"
+          shasum -a 256 "$image" > "$image.sha256"
+      - name: Upload verified DMG and companion directly to a draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = aimsoft727-cmd/Cat-password
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tag='v0.2.0-preview.1'
+          asset='Cat-Password-0.2.0-preview.1-macOS-universal.dmg'
+          extension='Cat-Password-0.2.0-preview.1-Chrome-companion.zip'
+          source_dir="$GITHUB_WORKSPACE/target/universal-apple-darwin/release/bundle/dmg"
+          shopt -s nullglob
+          images=("$source_dir"/*.dmg)
+          test "${#images[@]}" -eq 1
+          image="${images[0]}"
+          test -s "$image"
+          test -s "$image.sha256"
+          (cd "$source_dir" && shasum -a 256 -c "$(basename "$image").sha256")
+          stage="$(mktemp -d "$RUNNER_TEMP/cat-release.XXXXXX")"
+          cp "$image" "$stage/$asset"
+          cd "$stage"
+          python3 - "$GITHUB_WORKSPACE" "$extension" <<'PY'
+          import pathlib,sys,zipfile
+          base=pathlib.Path(sys.argv[1])/"browser-extension"
+          names=["manifest.json","worker.js","content.js","popup.html","popup.css","popup.js","messages.js","README.md","README.zh-TW.md"]
+          with zipfile.ZipFile(sys.argv[2],"w",zipfile.ZIP_DEFLATED) as z:
+              for name in names:
+                  z.write(base/name, "browser-extension/"+name)
+          with zipfile.ZipFile(sys.argv[2]) as z:
+              assert z.testzip() is None and sorted(z.namelist())==sorted("browser-extension/"+n for n in names)
+          PY
+          shasum -a 256 "$asset" > "$asset.sha256"
+          shasum -a 256 "$extension" > "$extension.sha256"
+          shasum -a 256 -c "$asset.sha256"
+          shasum -a 256 -c "$extension.sha256"
+          files=("$asset" "$asset.sha256" "$extension" "$extension.sha256")
+          # Fail closed if any existing tag/release or API error.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -se --arg tag "$tag" 'all(.[][]; .tag_name != $tag)'
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" | jq -e --arg ref "refs/tags/$tag" 'all(.[]; .ref != $ref)'
+          cat > release-notes.md <<'NOTES'
+          ## Cat Password 0.2.0 · 開發預覽版
+          
+          - 獨立驗證碼入口、保留搜尋結果、支援全半形與 Unicode 正規化搜尋、改善鍵盤與輸入法操作。
+          - SSH 公開／私密金鑰複製分離；17 種語言更新。
+          - 實驗性 Chrome 助手 ZIP：逐站啟用儲存提示、明確批准新增／更新指定帳號、手動觸發同來源填充。需安裝開發版擴充功能並於桌面 App 啟用，尚未完成實機 Chrome 驗收。Safari 尚不支援。
+          - Touch ID 原生程式碼已加入，但**此臨時簽章版本不可啟用 Touch ID**；需要正確 Apple Developer ID 簽章、佈建及實機生物辨識測試。主通行密語解鎖不受影響。
+          - Universal DMG 與 Chrome 助手 ZIP，兩者皆附 SHA-256 校驗碼。保留 0.1.0 的加密密碼庫格式。
+          
+          **僅供虛構測試資料。** 開發預覽尚未經 Apple 公證、獨立安全審計及實機安裝／啟動／瀏覽器整合驗收，不適合存放真實密碼或金鑰。
+          
+          ## English
+          
+          Development preview: dedicated verification-code workspace, Unicode-aware search and stable navigation, clear SSH key-copy choices, 17 localized UI languages, an experimental opt-in Chrome companion for approved save/update/fill operations, and native Touch ID implementation gated on proper Apple signing. This ad-hoc signed build cannot enable Touch ID. No independent audit, notarization, or installed Mac/Chrome end-to-end validation. Dummy data only.
+          NOTES
+          gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title 'Cat Password 0.2.0 Preview.1 · macOS' --notes-file release-notes.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,targetCommitish,isDraft,isPrerelease,assets | jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" '.tagName == $tag and .targetCommitish == $sha and .isDraft and .isPrerelease and (.assets | length == 4)'
+          mkdir "$stage/download"
+          for file in "${files[@]}"; do
+            size=$(wc -c < "$file" | tr -d '[:space:]')
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets | jq -e --arg file "$file" --argjson size "$size" 'any(.assets[]; .name == $file and .size == $size)'
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$stage/download"
+            cmp "$file" "$stage/download/$file"
+          done
+          (cd "$stage/download" && shasum -a 256 -c "$asset.sha256" && shasum -a 256 -c "$extension.sha256")
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" | jq -e --arg ref "refs/tags/$tag" --arg sha "$GITHUB_SHA" 'all(.[]; .ref != $ref or (.object.type == "commit" and .object.sha == $sha))'
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" | jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha'
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url | jq -e '.isPrerelease and (.isDraft | not) and (.assets | length == 4)'

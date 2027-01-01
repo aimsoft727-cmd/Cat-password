@@ -1,8 +1,14 @@
 //! Local-only Tauri shell. The renderer never receives the vault key.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod biometrics;
+#[cfg(target_os = "macos")]
+mod browser;
 use cat_vault::{Code, Detail, Entry, SecurityReport, Status, Summary, VaultFile};
 use std::{
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex, MutexGuard,
+    },
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -17,6 +23,10 @@ struct Copied {
 struct AppState {
     vault: Arc<Mutex<VaultFile>>,
     copied: Mutex<Option<Copied>>,
+    auth_gate: Arc<Mutex<()>>,
+    auth_epoch: Arc<AtomicU64>,
+    #[cfg(target_os = "macos")]
+    browser: Mutex<browser::BrowserBridge>,
 }
 fn lock_mutex<T>(m: &Mutex<T>) -> Result<MutexGuard<'_, T>> {
     m.lock()
@@ -51,21 +61,126 @@ fn status(state: State<'_, AppState>) -> Result<Status> {
 async fn create_vault(password: String, state: State<'_, AppState>) -> Result<()> {
     let password = Zeroizing::new(password);
     let vault = state.vault.clone();
-    tauri::async_runtime::spawn_blocking(move || lock_mutex(&vault)?.create(&password).map_err(err))
-        .await
-        .map_err(|_| "Could not start vault worker.".to_string())?
+    let gate = state.auth_gate.clone();
+    let epoch = state.auth_epoch.clone();
+    let expected = epoch.load(Ordering::Acquire);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _operation = gate
+            .try_lock()
+            .map_err(|_| "Another unlock operation is in progress.".to_string())?;
+        let mut vault = lock_mutex(&vault)?;
+        if epoch.load(Ordering::Acquire) != expected {
+            return Err("The vault is locked.".into());
+        }
+        vault.create(&password).map_err(err)
+    })
+    .await
+    .map_err(|_| "Could not start vault worker.".to_string())?
 }
 #[tauri::command]
 async fn unlock_vault(password: String, state: State<'_, AppState>) -> Result<()> {
     let password = Zeroizing::new(password);
     let vault = state.vault.clone();
-    tauri::async_runtime::spawn_blocking(move || lock_mutex(&vault)?.unlock(&password).map_err(err))
-        .await
-        .map_err(|_| "Could not start vault worker.".to_string())?
+    let gate = state.auth_gate.clone();
+    let epoch = state.auth_epoch.clone();
+    let expected = epoch.load(Ordering::Acquire);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _operation = gate
+            .try_lock()
+            .map_err(|_| "Another unlock operation is in progress.".to_string())?;
+        let mut vault = lock_mutex(&vault)?;
+        if epoch.load(Ordering::Acquire) != expected {
+            return Err("The vault is locked.".into());
+        }
+        vault.unlock(&password).map_err(err)
+    })
+    .await
+    .map_err(|_| "Could not start vault worker.".to_string())?
+}
+#[tauri::command]
+fn touch_id_status() -> (bool, Option<bool>) {
+    (
+        biometrics::available(),
+        biometrics::enrollment_status().ok(),
+    )
+}
+#[tauri::command]
+async fn touch_id_enable(password: String, state: State<'_, AppState>) -> Result<()> {
+    let password = Zeroizing::new(password);
+    let vault = state.vault.clone();
+    let gate = state.auth_gate.clone();
+    let epoch = state.auth_epoch.clone();
+    let expected = epoch.load(Ordering::Acquire);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _operation = gate
+            .try_lock()
+            .map_err(|_| "Another unlock operation is in progress.".to_string())?;
+        {
+            let mut v = lock_mutex(&vault)?;
+            if epoch.load(Ordering::Acquire) != expected {
+                return Err("The vault is locked.".into());
+            }
+            v.verify_master(&password).map_err(err)?;
+        }
+        biometrics::enroll(&password).map_err(str::to_owned)?;
+        // Confirm the stored item really can be retrieved with its biometric ACL.
+        // Never return the passphrase to the webview and never keep an unverified enrollment.
+        let verified = biometrics::retrieve()
+            .map(|p| p.as_str() == password.as_str())
+            .unwrap_or(false);
+        let active = {
+            let mut v = lock_mutex(&vault)?;
+            epoch.load(Ordering::Acquire) == expected && v.status().map_err(err)?.unlocked
+        };
+        if !verified || !active {
+            biometrics::remove().map_err(str::to_owned)?;
+            return Err(biometrics::ENROLL_FAILED.into());
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|_| "Could not start vault worker.".to_string())?
+}
+#[tauri::command]
+async fn touch_id_unlock(state: State<'_, AppState>) -> Result<()> {
+    let vault = state.vault.clone();
+    let gate = state.auth_gate.clone();
+    let epoch = state.auth_epoch.clone();
+    let expected = epoch.load(Ordering::Acquire);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _operation = gate
+            .try_lock()
+            .map_err(|_| "Another unlock operation is in progress.".to_string())?;
+        let password = biometrics::retrieve().map_err(str::to_owned)?;
+        let mut v = lock_mutex(&vault)?;
+        if epoch.load(Ordering::Acquire) != expected || v.status().map_err(err)?.unlocked {
+            return Err("The vault is locked.".into());
+        }
+        v.unlock(&password).map_err(err)
+    })
+    .await
+    .map_err(|_| "Could not start vault worker.".to_string())?
+}
+#[tauri::command]
+fn touch_id_disable(state: State<'_, AppState>) -> Result<()> {
+    let _operation = state
+        .auth_gate
+        .try_lock()
+        .map_err(|_| "Another unlock operation is in progress.".to_string())?;
+    lock_mutex(&state.vault)?.touch().map_err(err)?;
+    biometrics::remove().map_err(str::to_owned)
 }
 #[tauri::command]
 fn lock_vault(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    lock_mutex(&state.vault)?.lock();
+    {
+        let mut vault = lock_mutex(&state.vault)?;
+        state.auth_epoch.fetch_add(1, Ordering::AcqRel);
+        vault.lock();
+    }
+    #[cfg(target_os = "macos")]
+    if let Ok(b) = state.browser.lock() {
+        b.cancel();
+    }
     clear_copied(&app, &state, true);
     let _ = app.emit("vault-locked", ());
     Ok(())
@@ -175,7 +290,75 @@ fn backup_vault(state: State<'_, AppState>) -> Result<String> {
         .to_string_lossy()
         .into_owned())
 }
+#[tauri::command]
+fn browser_setup(state: State<'_, AppState>) -> Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        if !lock_mutex(&state.vault)?.status().map_err(err)?.unlocked {
+            return Err("The vault is locked.".into());
+        }
+        let mut bridge = lock_mutex(&state.browser)?;
+        browser::register_host()?;
+        bridge.start(state.vault.clone())?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Browser companion is available on macOS only.".into())
+}
+#[tauri::command]
+fn browser_disable(state: State<'_, AppState>) {
+    #[cfg(target_os = "macos")]
+    if let Ok(mut b) = state.browser.lock() {
+        b.stop();
+    }
+}
+#[tauri::command]
+fn browser_status(state: State<'_, AppState>) -> (bool, bool, Option<u64>) {
+    #[cfg(target_os = "macos")]
+    {
+        return state
+            .browser
+            .lock()
+            .map(|b| (true, b.enabled(), b.pending_id()))
+            .unwrap_or((false, false, None));
+    }
+    #[cfg(not(target_os = "macos"))]
+    (false, false, None)
+}
+#[tauri::command]
+fn browser_review(state: State<'_, AppState>) -> Result<serde_json::Value> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut vault = lock_mutex(&state.vault)?;
+        let bridge = lock_mutex(&state.browser)?;
+        return serde_json::to_value(bridge.review(&mut vault)?)
+            .map_err(|_| "Cannot display review.".into());
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Not available.".into())
+}
+#[tauri::command]
+fn browser_approve(id: u64, selected: Option<String>, state: State<'_, AppState>) -> Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut vault = lock_mutex(&state.vault)?;
+        return lock_mutex(&state.browser)?.approve(&mut vault, id, selected);
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Not available.".into())
+}
+#[tauri::command]
+fn browser_decline(id: u64, state: State<'_, AppState>) {
+    #[cfg(target_os = "macos")]
+    if let Ok(b) = state.browser.lock() {
+        b.decline(id);
+    }
+}
 fn main() {
+    #[cfg(target_os = "macos")]
+    if browser::host_if_requested() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
@@ -183,14 +366,32 @@ fn main() {
             app.manage(AppState {
                 vault: Arc::new(Mutex::new(VaultFile::open(path)?)),
                 copied: Mutex::new(None),
+                auth_gate: Arc::new(Mutex::new(())),
+                auth_epoch: Arc::new(AtomicU64::new(0)),
+                #[cfg(target_os = "macos")]
+                browser: Mutex::new(browser::BrowserBridge::default()),
             });
             let handle = app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(Duration::from_secs(1));
                 let state = handle.state::<AppState>();
-                let expired = state.vault.lock().map(|mut v| v.expire()).unwrap_or(false);
+                let expired = state
+                    .vault
+                    .lock()
+                    .map(|mut v| {
+                        let expired = v.expire();
+                        if expired {
+                            state.auth_epoch.fetch_add(1, Ordering::AcqRel);
+                        }
+                        expired
+                    })
+                    .unwrap_or(false);
                 clear_copied(&handle, &state, expired);
                 if expired {
+                    #[cfg(target_os = "macos")]
+                    if let Ok(b) = state.browser.lock() {
+                        b.cancel();
+                    }
                     let _ = handle.emit("vault-locked", ());
                 }
             });
@@ -200,6 +401,10 @@ fn main() {
             status,
             create_vault,
             unlock_vault,
+            touch_id_status,
+            touch_id_enable,
+            touch_id_unlock,
+            touch_id_disable,
             lock_vault,
             activity,
             list_items,
@@ -215,7 +420,13 @@ fn main() {
             generate,
             totp,
             security_report,
-            backup_vault
+            backup_vault,
+            browser_setup,
+            browser_disable,
+            browser_status,
+            browser_review,
+            browser_approve,
+            browser_decline
         ])
         .build(tauri::generate_context!())
         .expect("Could not initialise Cat Password")
@@ -226,7 +437,12 @@ fn main() {
             ) {
                 let state = app.state::<AppState>();
                 if let Ok(mut vault) = state.vault.lock() {
+                    state.auth_epoch.fetch_add(1, Ordering::AcqRel);
                     vault.lock();
+                }
+                #[cfg(target_os = "macos")]
+                if let Ok(mut b) = state.browser.lock() {
+                    b.stop();
                 }
                 clear_copied(app, &state, true);
             }

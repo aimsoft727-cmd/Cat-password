@@ -78,6 +78,7 @@ pub struct Summary {
     pub favorite: bool,
     pub updated_at: u64,
     pub tags: String,
+    pub has_totp: bool,
 }
 #[derive(Clone, Serialize)]
 pub struct Detail {
@@ -104,6 +105,7 @@ impl From<&Entry> for Summary {
             favorite: e.favorite,
             updated_at: e.updated_at,
             tags: e.tags.clone(),
+            has_totp: !e.totp.is_empty(),
         }
     }
 }
@@ -310,6 +312,17 @@ impl VaultFile {
         self.session = Some(decode(&bytes, password)?);
         Ok(())
     }
+    /// Verify the master passphrase against the authenticated file without
+    /// replacing or destroying the existing unlocked session on failure.
+    pub fn verify_master(&mut self, password: &str) -> Result<()> {
+        self.current()?;
+        let mut bytes = Vec::new();
+        File::open(&self.path)?
+            .take((MAX_FILE + 1) as u64)
+            .read_to_end(&mut bytes)?;
+        let _verified = decode(&bytes, password)?;
+        Ok(())
+    }
     pub fn lock(&mut self) {
         self.session = None;
     }
@@ -429,6 +442,9 @@ impl VaultFile {
         match field {
             "password" => Ok(Zeroizing::new(e.password.clone())),
             "username" => Ok(Zeroizing::new(e.username.clone())),
+            "public_key" if e.category == "SSH key" && !e.public_key.is_empty() => {
+                Ok(Zeroizing::new(e.public_key.clone()))
+            }
             _ => Err(Error::Invalid("copy field")),
         }
     }
@@ -705,8 +721,17 @@ mod tests {
         let path = dir.path().join("v.cat");
         let mut f = VaultFile::open(&path).unwrap();
         f.create(PASS).unwrap();
-        let kinds = ["Login", "API credential", "SSH key", "Secure note", "Credit card",
-            "Identity", "Wi-Fi", "Software license", "Other"];
+        let kinds = [
+            "Login",
+            "API credential",
+            "SSH key",
+            "Secure note",
+            "Credit card",
+            "Identity",
+            "Wi-Fi",
+            "Software license",
+            "Other",
+        ];
         for kind in kinds {
             let mut e = item();
             e.title = format!("測試 – العربية – 🌿 {kind}");
@@ -720,12 +745,74 @@ mod tests {
             let mut edit = f.edit(&id).unwrap();
             edit.totp = "invalid!".into();
             assert!(f.save(edit).is_err());
-            assert_eq!(f.secret(&id, "password").unwrap().as_str(), "dummy\nsecret\tvalue");
+            assert_eq!(
+                f.secret(&id, "password").unwrap().as_str(),
+                "dummy\nsecret\tvalue"
+            );
         }
         f.lock();
         f.unlock(PASS).unwrap();
         assert_eq!(f.list().unwrap().len(), kinds.len());
         assert!(f.list().unwrap().iter().all(|s| s.title.contains("測試")));
+    }
+    #[test]
+    fn reauthentication_preserves_open_session() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut v = VaultFile::open(dir.path().join("v.cat")).unwrap();
+        v.create(PASS).unwrap();
+        v.save(item()).unwrap();
+        assert!(matches!(
+            v.verify_master("wrong passphrase"),
+            Err(Error::Auth)
+        ));
+        assert_eq!(v.list().unwrap().len(), 1);
+        v.verify_master(PASS).unwrap();
+        v.lock();
+        assert!(matches!(v.verify_master(PASS), Err(Error::Locked)));
+    }
+    #[test]
+    fn verification_summary_and_ssh_public_copy_are_narrow() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut v = VaultFile::open(dir.path().join("v.cat")).unwrap();
+        v.create(PASS).unwrap();
+        let mut login = item();
+        login.totp = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ".into();
+        let login_id = v.save(login).unwrap();
+        let mut key = item();
+        key.category = "SSH key".into();
+        key.password = "fake private key".into();
+        key.public_key = "ssh-ed25519 FAKE-PUBLIC-ONLY".into();
+        let key_id = v.save(key).unwrap();
+        let list = v.list().unwrap();
+        assert!(list.iter().find(|s| s.id == login_id).unwrap().has_totp);
+        assert!(!list.iter().find(|s| s.id == key_id).unwrap().has_totp);
+        let serialized = serde_json::to_string(&list).unwrap();
+        assert!(
+            !serialized.contains("GEZDGNBV")
+                && !serialized.contains("fake private key")
+                && !serialized.contains("FAKE-PUBLIC-ONLY")
+        );
+        assert_eq!(
+            v.secret(&key_id, "public_key").unwrap().as_str(),
+            "ssh-ed25519 FAKE-PUBLIC-ONLY"
+        );
+        assert!(v.secret(&login_id, "public_key").is_err());
+        let mut edit = v.edit(&login_id).unwrap();
+        edit.totp.clear();
+        v.save(edit).unwrap();
+        assert!(
+            !v.list()
+                .unwrap()
+                .iter()
+                .find(|s| s.id == login_id)
+                .unwrap()
+                .has_totp
+        );
+        v.lock();
+        assert!(matches!(
+            v.secret(&key_id, "public_key"),
+            Err(Error::Locked)
+        ));
     }
     #[test]
     fn changing_entries_uses_new_nonce() {

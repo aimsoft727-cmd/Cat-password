@@ -102,6 +102,14 @@ try:
         click(page,"Copy verification code")
         expect(page.locator("#toast")).to_contain_text("Code copied")
         shot(page,"03-authenticator")
+        # Real core-derived TOTP presence, dedicated codes filter, and lock-safe copy.
+        page.locator('[data-view="codes"]').click()
+        expect(page.locator("#list-title")).to_have_text("Verification codes")
+        expect(page.locator(".item-row")).to_have_count(1)
+        title(page,"QA Login")
+        click(page,"Copy verification code")
+        expect(page.locator("#status-announcer")).to_contain_text("Code copied")
+        page.locator('[data-view="all"]').click()
         # Search and save a title that no longer matches the old query.
         filled(page,"#search","QA Login")
         click(page,"Edit")
@@ -140,6 +148,11 @@ try:
         for cat,name in [("API credential","API QA"),("SSH key","SSH QA"),("Secure note","Note QA"),("Credit card","Card QA"),("Identity","Identity QA"),("Wi-Fi","Wi-Fi QA"),("Software license","License QA"),("Other","Other QA")]:
             make(page,cat,name,public="ssh-ed25519 FAKE QA" if cat=="SSH key" else None)
         expect(page.locator("#all-count")).to_have_text("9")
+        page.get_by_role("button",name="SSH QA",exact=True).click()
+        click(page,"Copy public key")
+        expect(page.locator("#toast")).to_contain_text("Copied")
+        expect(page.locator("#secret-text")).not_to_contain_text(FAKE)
+        expect(page.get_by_role("button",name="Copy private key",exact=True)).to_be_visible()
         # Query none and recovery. Sort honors the label.
         filled(page,"#search","not-present")
         expect(page.locator("#detail")).to_contain_text("No matching items.")

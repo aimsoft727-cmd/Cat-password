@@ -63,3 +63,9 @@ CHROMIUM_PATH=/path/to/chromium python3 tests/qa-journey.py
 ## 尚未驗證
 
 這不是 macOS 原生測試、真實使用者研究或獨立安全審計。Chromium 尺寸/DPR/觸控模擬不等於真實 iPhone、iPad 或 Safari/WebKit。Mac 的 Tauri IPC、系統剪貼簿清除、VoiceOver、原生睡眠／喚醒、簽章／公證、DMG 安裝及啟動需後續驗證。[v0.1.0-preview.1 發布](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) 後續已通過原生打包、雙架構、臨時簽章及下載檔案完整性驗證，但未完成實機安裝與啟動、舊版 WebKit 相容性、Apple 公證或獨立安全審計。請勿使用開發預覽儲存真實機密。
+
+## 0.2.0 使用體驗追加測試（2027-01-01）
+
+- 九項 Rust 核心測試通過，包括清單僅回傳 TOTP 存在狀態、公開金鑰精確複製與鎖定後拒絕，以及再次驗證主通行密語失敗時保留已解鎖階段。真實核心＋Chromium 六種尺寸模擬旅程通過；獨立 17 語言 fixture 通過，包括保留搜尋結果、全半形／假名／重音搜尋、模擬輸入法 Escape、驗證碼入口，以及模擬瀏覽器或 Touch ID 確認。Mac 原生最小視窗仍為 900×620；更窄尺寸屬瀏覽器模擬。
+- Chrome 助手 worker 測試替身、真實 Chromium 虛構表單提交（攔截所有網路請求），以及隔離 Rust 的訊息 framing、來源驗證、明確批准、重複防護、精確帳號更新、鎖定拒絕通過。Linux 執行環境拒絕實際 Unix socket 綁定；已新增原生 CI 的 socket 來回測試，不能宣稱 Linux 實際通道通過。實機 Mac／Chrome 原生訊息仍未驗證。
+- Touch ID 原生模組已通過 Apple Silicon 與 Intel 目標型別檢查；成功註冊、取消、變更指紋、刪除鑰匙圈項目及鎖定競態仍需足夠簽章及專用實機。臨時簽章版安全停用 Touch ID，保留主通行密語解鎖。介面測試替身並非原生生物辨識或已安裝瀏覽器結果。參閱[助手說明](../browser-extension/README.zh-TW.md)及 [Touch ID 實機驗收](TOUCH-ID-NATIVE-QA.md)。

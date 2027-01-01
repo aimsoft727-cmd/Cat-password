@@ -7,6 +7,13 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 
 > **Preview only.** The Universal DMG has passed native packaging checks, but real Mac installation and launch testing, Apple notarization, and independent security auditing are still outstanding. Use dummy entries only; do not store real passwords or private keys.
 
+## What's new on main (0.2.0 development preview)
+
+- Dedicated Verification Codes workspace, exact public/private SSH copy actions, stable Unicode-aware search and improved keyboard/IME behavior.
+- Experimental Chrome companion: opt-in site permission, a browser-toolbar save suggestion after a supported sign-in form submission, explicit desktop approval to save or update the matching account, and user-triggered fill of the same HTTPS origin. [Setup and limits](browser-extension/README.md).
+- Touch ID implementation uses macOS LocalAuthentication and device-only biometric Keychain access, with explicit master-passphrase enrollment. **The ad-hoc signed build cannot enable this feature; a properly provisioned Developer ID build and native biometric validation are still required.** No insecure fallback.
+- 17 offline interface languages for the desktop and companion; the vault format is unchanged.
+
 ## Current preview
 
 - Nine item types: login, API credential, SSH key, secure note, credit card, identity, Wi-Fi, software license, other.
@@ -18,6 +25,8 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 - 17 offline interface languages, automatic system-locale matching, manual override, localized dates and counts, and Arabic right-to-left layout. See [localization](docs/LOCALIZATION.md).
 
 ## Download for macOS
+
+[All releases](https://github.com/aimsoft727-cmd/Cat-password/releases). The following link is the already verified 0.1.0 package; the 0.2.0 source features above are not included in that older installer.
 
 **[Download Cat Password v0.1.0-preview.1 (Universal DMG, 6.81 MiB)](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)** for Apple Silicon and Intel.
 

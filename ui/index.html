@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>Cat Password</title>
-<link rel="stylesheet" href="styles.css"><script defer src="messages.js"></script><script defer src="i18n.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="styles.css"><script defer src="messages.js"></script><script defer src="i18n.js"></script><script defer src="app.js"></script><script defer src="browser.js"></script>
 </head>
 <body>
 <svg class="symbol-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,6 +48,7 @@
       <p id="auth-message" role="alert"></p>
       <button type="submit" class="primary wide" id="auth-submit">Unlock vault <svg><use href="#i-chevron"/></svg></button>
     </form>
+    <button type="button" class="secondary wide touch-id-button" id="touch-id-unlock" hidden>Unlock with Touch ID</button>
     <p id="recovery-hint" class="form-hint" hidden>Keep your master passphrase safe; Cat Password cannot recover it.</p><div class="auth-foot"><svg><use href="#i-shield"/></svg> Encrypted on this device. No account. No cloud.</div>
   </div>
   <div class="auth-language"><label for="auth-locale">Language</label><select id="auth-locale" data-locale-select></select></div>
@@ -62,6 +63,7 @@
     <nav id="main-nav">
       <button class="nav-item active" data-view="all"><svg><use href="#i-grid"/></svg><span>All items</span><span id="all-count" class="nav-count">0</span></button>
       <button class="nav-item" data-view="favorites"><svg><use href="#i-star"/></svg><span>Favorites</span><span id="fav-count" class="nav-count">0</span></button>
+      <button class="nav-item" data-view="codes"><svg><use href="#i-shield"/></svg><span>Verification codes</span><span id="codes-count" class="nav-count">0</span></button>
       <button class="nav-item" data-view="security"><svg><use href="#i-shield"/></svg><span>Security center</span></button>
     </nav>
     <p class="nav-heading">CATEGORIES</p>
@@ -85,6 +87,7 @@
   <main id="detail" class="detail-pane"></main>
 </div>
 <div id="overlay" class="overlay" hidden><section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section></div>
-<div id="toast" class="toast" role="status" hidden></div>
+<div id="toast" class="toast" aria-hidden="true" hidden></div>
+<div id="status-announcer" class="sr-only" role="status" aria-atomic="true"></div>
 </body>
 </html>
