@@ -7,7 +7,7 @@
 
 > **僅供開發預覽。** Universal DMG 已通過原生打包驗證，但仍未完成實機安裝與啟動測試、Apple 公證及獨立安全審計。請僅使用測試資料，不要儲存真實密碼或私密金鑰。
 
-## main 分支新功能（0.2.0 開發預覽）
+## 0.2.0 Preview.1 新功能
 
 - 獨立驗證碼入口、安全區分 SSH 公開／私密金鑰複製、保留搜尋結果及 Unicode 正規化搜尋、改善鍵盤與輸入法操作。
 - 實驗性 Chrome 瀏覽器助手：逐站授權、支援的登入表單提交後顯示工具列儲存提示、於桌面 App 明確批准新增或更新相符帳號，並由使用者觸發同一 HTTPS 來源的填充。[安裝方式與限制](browser-extension/README.zh-TW.md)。
@@ -26,13 +26,15 @@
 
 ## macOS 下載
 
-[所有發布版本](https://github.com/aimsoft727-cmd/Cat-password/releases)。以下為已驗證的 0.1.0 安裝檔；上述 0.2.0 原始碼功能不包含於舊安裝檔。
+[所有發布版本](https://github.com/aimsoft727-cmd/Cat-password/releases)。
 
-**[下載 Cat Password v0.1.0-preview.1（Universal DMG，6.81 MiB）](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)**，適用於 Apple Silicon 與 Intel Mac。
+**[下載 Cat Password v0.2.0-preview.1（Universal DMG，6.96 MiB）](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-macOS-universal.dmg)**，適用於 Apple Silicon 與 Intel Mac。
 
-[版本發布說明](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) · [SHA-256 校驗檔](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg.sha256)
+**[下載實驗性 Chrome 瀏覽器助手 ZIP](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-Chrome-companion.zip)** · [安裝方式與限制](browser-extension/README.zh-TW.md)
 
-此開發預覽版已通過原生映像完整性、雙架構、臨時簽章及下載檔案校驗。設定的 macOS 12.0 最低版本並非已驗證的相容性保證；各 macOS 版本的實際安裝、啟動及系統 WebView 行為仍待測試。請僅使用虛構測試資料。
+[版本發布說明](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.2.0-preview.1) · [DMG SHA-256](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-macOS-universal.dmg.sha256) · [Chrome SHA-256](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-Chrome-companion.zip.sha256)
+
+此開發預覽版已通過原生 Rust App／本機瀏覽器通道測試、原生訊息執行檔 framing 測試、原生映像完整性、雙架構、臨時簽章及下載檔案校驗。設定的 macOS 12.0 最低版本並非已驗證的相容性保證；各 macOS 版本的實際安裝、啟動、實機 Chrome 整合及系統 WebView 行為仍待測試。請僅使用虛構測試資料。
 
 ## 在 Mac 上建置
 
@@ -55,7 +57,7 @@ APPLE_SIGNING_IDENTITY=- cargo tauri build --target universal-apple-darwin --bun
 
 預期輸出：`target/universal-apple-darwin/release/bundle/dmg/*.dmg`。
 這是以臨時簽章（ad-hoc signing）簽署的開發預覽版，並非已由 Developer ID 簽署及經 Apple 公證的正式發布版本。
-[成功發布的 GitHub Actions 流程](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/52041012568) 已於 macOS runner 建置及驗證 Universal DMG，並上傳與校驗發布檔案。
+[成功發布的 GitHub Actions 流程](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/53148466661) 已於 macOS runner 建置及驗證 Universal DMG，並上傳與校驗發布檔案。
 
 正式發布時，請在建置環境中安全設定 Apple Developer ID 憑證與公證流程。切勿將憑證內容或認證資訊放入本儲存庫。
 

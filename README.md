@@ -7,7 +7,7 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 
 > **Preview only.** The Universal DMG has passed native packaging checks, but real Mac installation and launch testing, Apple notarization, and independent security auditing are still outstanding. Use dummy entries only; do not store real passwords or private keys.
 
-## What's new on main (0.2.0 development preview)
+## What's new in 0.2.0 Preview.1
 
 - Dedicated Verification Codes workspace, exact public/private SSH copy actions, stable Unicode-aware search and improved keyboard/IME behavior.
 - Experimental Chrome companion: opt-in site permission, a browser-toolbar save suggestion after a supported sign-in form submission, explicit desktop approval to save or update the matching account, and user-triggered fill of the same HTTPS origin. [Setup and limits](browser-extension/README.md).
@@ -26,13 +26,15 @@ Rust owns encryption and persistent storage. Tauri embeds a local HTML/CSS/JS in
 
 ## Download for macOS
 
-[All releases](https://github.com/aimsoft727-cmd/Cat-password/releases). The following link is the already verified 0.1.0 package; the 0.2.0 source features above are not included in that older installer.
+[All releases](https://github.com/aimsoft727-cmd/Cat-password/releases).
 
-**[Download Cat Password v0.1.0-preview.1 (Universal DMG, 6.81 MiB)](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg)** for Apple Silicon and Intel.
+**[Download Cat Password v0.2.0-preview.1 (Universal DMG, 6.96 MiB)](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-macOS-universal.dmg)** for Apple Silicon and Intel.
 
-[Release notes](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.1.0-preview.1) · [SHA-256 checksum](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.1.0-preview.1/Cat-Password-0.1.0-preview.1-macOS-universal.dmg.sha256)
+**[Download the experimental Chrome companion ZIP](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-Chrome-companion.zip)** · [Setup and limits](browser-extension/README.md)
 
-The published development preview passed native disk image integrity, both CPU architecture checks, ad-hoc signature verification, and download checksum comparison. The configured macOS 12.0 minimum is not a verified compatibility guarantee; actual installation, launch, and system WebView behavior on supported macOS versions remain to be tested. Use fictional data only.
+[Release notes](https://github.com/aimsoft727-cmd/Cat-password/releases/tag/v0.2.0-preview.1) · [DMG SHA-256](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-macOS-universal.dmg.sha256) · [Chrome SHA-256](https://github.com/aimsoft727-cmd/Cat-password/releases/download/v0.2.0-preview.1/Cat-Password-0.2.0-preview.1-Chrome-companion.zip.sha256)
+
+The published development preview passed native Rust app/browser bridge tests, bundled native host framing, native disk image integrity, both CPU architecture checks, ad-hoc signature verification, and download checksum comparison. The configured macOS 12.0 minimum is not a verified compatibility guarantee; actual installation, launch, installed Chrome end-to-end integration, and system WebView behavior on supported macOS versions remain to be tested. Use fictional data only.
 
 ## Build on a Mac
 
@@ -56,7 +58,7 @@ APPLE_SIGNING_IDENTITY=- cargo tauri build --target universal-apple-darwin --bun
 
 Expected result: `target/universal-apple-darwin/release/bundle/dmg/*.dmg`.
 This is an ad-hoc signed development preview, not a Developer ID-signed/notarized distribution.
-The [successful release workflow](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/52041012568) built and verified the Universal DMG on a macOS runner, then uploaded and checked the release files.
+The [successful release workflow](https://github.com/aimsoft727-cmd/Cat-password/actions/runs/53148466661) built and verified the Universal DMG on a macOS runner, then uploaded and checked the release files.
 
 For a distribution release, configure an Apple Developer ID certificate and notarization securely in the build environment. Never place credentials or certificate contents in this repository.
 
